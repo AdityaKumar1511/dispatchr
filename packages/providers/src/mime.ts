@@ -1,6 +1,15 @@
 import MailComposer from "nodemailer/lib/mail-composer/index.js";
 import type { SendEmailInput } from "./types.js";
 
+export function extractEmailAddress(mailbox: string): string {
+  const trimmed = mailbox.trim();
+  const angleMatch = /<([^<>]+)>/.exec(trimmed);
+  if (angleMatch?.[1]) {
+    return angleMatch[1].trim().toLowerCase();
+  }
+  return trimmed.toLowerCase();
+}
+
 export async function buildRawMimeMessage(
   input: SendEmailInput,
 ): Promise<Buffer> {

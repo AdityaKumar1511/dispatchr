@@ -1,0 +1,202 @@
+import {
+  and,
+  type Database,
+  emailEvents,
+  emails,
+  eq,
+  inArray,
+  suppressions,
+} from "@dispatchr/db";
+import {
+  buildRawMimeMessage,
+  type EmailProvider,
+  extractEmailAddress,
+  type SendEmailInput,
+} from "@dispatchr/providers";
+import type PgBoss from "pg-boss";
+
+export const SEND_EMAIL_QUEUE = "send-email";
+export const RETRY_DELAYS_SECONDS = [30, 120, 600, 3600] as const;
+export const MAX_ATTEMPTS = RETRY_DELAYS_SECONDS.length + 1; // 5 failures -> 'failed'
+
+export interface SendEmailJobData {
+  emailId: string;
+  attempt?: number;
+}
+
+function collectNormalizedRecipients(email: typeof emails.$inferSelect): string[] {
+  const all = [
+    ...email.to,
+    ...(email.cc ?? []),
+    ...(email.bcc ?? []),
+  ].map(extractEmailAddress);
+
+  return [...new Set(all)];
+}
+
+export async function handleSendEmailJob(
+  db: Database,
+  boss: PgBoss,
+  provider: EmailProvider,
+  job: PgBoss.Job<SendEmailJobData>,
+): Promise<void> {
+  const { emailId } = job.data;
+  const attempt = job.data.attempt ?? 1;
+
+  const [email] = await db
+    .select()
+    .from(emails)
+    .where(eq(emails.id, emailId))
+    .limit(1);
+
+  if (!email) {
+    console.warn(`[worker] Email ${emailId} not found; skipping job ${job.id}.`);
+    return;
+  }
+
+  if (email.status !== "queued") {
+    console.log(
+      `[worker] Email ${emailId} already in status "${email.status}"; skipping job ${job.id}.`,
+    );
+    return;
+  }
+
+  const recipientAddresses = collectNormalizedRecipients(email);
+
+  if (recipientAddresses.length > 0) {
+    const matchedSuppressions = await db
+      .select()
+      .from(suppressions)
+      .where(
+        and(
+          eq(suppressions.teamId, email.teamId),
+          inArray(suppressions.address, recipientAddresses),
+        ),
+      );
+
+    if (matchedSuppressions.length > 0) {
+      const suppressedList = matchedSuppressions.map((s) => s.address);
+      const summary = `Suppressed recipient(s): ${suppressedList.join(", ")}`;
+
+      await db.transaction(async (tx) => {
+        await tx
+          .update(emails)
+          .set({
+            status: "suppressed",
+            lastError: summary,
+          })
+          .where(eq(emails.id, email.id));
+
+        await tx.insert(emailEvents).values({
+          emailId: email.id,
+          type: "suppressed",
+          recipient: matchedSuppressions[0]?.address ?? null,
+          payload: {
+            addresses: suppressedList,
+            reasons: matchedSuppressions.map((s) => ({
+              address: s.address,
+              reason: s.reason,
+            })),
+          },
+        });
+      });
+
+      console.log(`[worker] Email ${email.id} suppressed (${suppressedList.join(", ")}).`);
+      return;
+    }
+  }
+
+  const message: SendEmailInput = {
+    from: email.from,
+    to: email.to,
+    cc: email.cc ?? undefined,
+    bcc: email.bcc ?? undefined,
+    replyTo: email.replyTo ?? undefined,
+    subject: email.subject,
+    html: email.html ?? undefined,
+    text: email.text ?? undefined,
+    headers: email.headers ?? undefined,
+    tags: email.tags ?? undefined,
+    attachments: email.attachments?.map((att) => ({
+      filename: att.filename,
+      content: att.content,
+      contentType: att.contentType,
+    })),
+  };
+
+  try {
+    const raw = await buildRawMimeMessage(message);
+    const { providerId } = await provider.send({ ...message, raw });
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(emails)
+        .set({
+          providerId,
+          status: "sent",
+          lastError: null,
+        })
+        .where(eq(emails.id, email.id));
+
+      await tx.insert(emailEvents).values({
+        emailId: email.id,
+        type: "sent",
+        recipient: email.to[0] ?? null,
+        payload: {
+          provider: provider.name,
+          provider_id: providerId,
+        },
+      });
+    });
+
+    console.log(
+      `[worker] Sent email ${email.id} via ${provider.name} (providerId=${providerId})`,
+    );
+  } catch (err) {
+    const errorMessage = err instanceof Error ? err.message : String(err);
+
+    if (attempt < MAX_ATTEMPTS) {
+      const delaySeconds = RETRY_DELAYS_SECONDS[attempt - 1] ?? 3600;
+
+      await db
+        .update(emails)
+        .set({ lastError: errorMessage })
+        .where(eq(emails.id, email.id));
+
+      await boss.send(
+        SEND_EMAIL_QUEUE,
+        { emailId: email.id, attempt: attempt + 1 },
+        { startAfter: delaySeconds, retryLimit: 0 },
+      );
+
+      console.warn(
+        `[worker] Failed sending email ${email.id} (attempt ${attempt}/${MAX_ATTEMPTS}); retrying in ${delaySeconds}s: ${errorMessage}`,
+      );
+      return;
+    }
+
+    await db.transaction(async (tx) => {
+      await tx
+        .update(emails)
+        .set({
+          status: "failed",
+          lastError: errorMessage,
+        })
+        .where(eq(emails.id, email.id));
+
+      await tx.insert(emailEvents).values({
+        emailId: email.id,
+        type: "failed",
+        recipient: email.to[0] ?? null,
+        payload: {
+          error: errorMessage,
+          attempts: attempt,
+        },
+      });
+    });
+
+    console.error(
+      `[worker] Permanently failed email ${email.id} after ${attempt} attempts: ${errorMessage}`,
+    );
+  }
+}

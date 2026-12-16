@@ -329,10 +329,14 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
       await boss.send(
         SEND_EMAIL_QUEUE,
         { emailId: createdEmailId },
-        { startAfter: scheduledAt },
+        { startAfter: scheduledAt, retryLimit: 0 },
       );
     } else {
-      await boss.send(SEND_EMAIL_QUEUE, { emailId: createdEmailId });
+      await boss.send(
+        SEND_EMAIL_QUEUE,
+        { emailId: createdEmailId },
+        { retryLimit: 0 },
+      );
     }
 
     return c.json({ id: createdEmailId }, 200);

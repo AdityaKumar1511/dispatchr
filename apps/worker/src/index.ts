@@ -1,10 +1,15 @@
 import { createDb, getDatabaseUrl } from "@dispatchr/db";
+import { createEmailProvider } from "@dispatchr/providers";
 import PgBoss from "pg-boss";
+import {
+  handleSendEmailJob,
+  SEND_EMAIL_QUEUE,
+  type SendEmailJobData,
+} from "./handlers/send-email.js";
 
-export const SEND_EMAIL_QUEUE = "send-email";
-
-const { pool } = createDb();
+const { db, pool } = createDb();
 const boss = new PgBoss(getDatabaseUrl());
+const provider = createEmailProvider();
 
 boss.on("error", (error: Error) => {
   console.error("[worker] pg-boss error:", error);
@@ -12,7 +17,10 @@ boss.on("error", (error: Error) => {
 
 async function start() {
   await boss.start();
-  await boss.createQueue(SEND_EMAIL_QUEUE);
+  await boss.createQueue(SEND_EMAIL_QUEUE, {
+    name: SEND_EMAIL_QUEUE,
+    retryLimit: 0,
+  });
 
   const concurrency = Math.max(
     1,
@@ -20,26 +28,27 @@ async function start() {
   );
 
   for (let i = 0; i < concurrency; i++) {
-    await boss.work<{ emailId: string }>(
+    await boss.work<SendEmailJobData>(
       SEND_EMAIL_QUEUE,
       { batchSize: 1 },
       async (jobs) => {
         for (const job of jobs) {
-          console.log(
-            `[worker] Received job ${job.id} for email ${job.data.emailId}`,
-          );
+          await handleSendEmailJob(db, boss, provider, job);
         }
       },
     );
   }
 
   console.log(
-    `[worker] Dispatchr worker started (queue=${SEND_EMAIL_QUEUE}, concurrency=${concurrency})`,
+    `[worker] Dispatchr worker started (queue=${SEND_EMAIL_QUEUE}, provider=${provider.name}, concurrency=${concurrency})`,
   );
 
   const shutdown = async () => {
     console.log("[worker] Shutting down...");
     await boss.stop();
+    if ("close" in provider && typeof provider.close === "function") {
+      provider.close();
+    }
     await pool.end();
     process.exit(0);
   };

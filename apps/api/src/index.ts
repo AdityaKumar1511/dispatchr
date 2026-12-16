@@ -18,7 +18,10 @@ const hostname = process.env.HOST ?? "0.0.0.0";
 
 async function start() {
   await boss.start();
-  await boss.createQueue(SEND_EMAIL_QUEUE);
+  await boss.createQueue(SEND_EMAIL_QUEUE, {
+    name: SEND_EMAIL_QUEUE,
+    retryLimit: 0,
+  });
 
   const server = serve(
     {

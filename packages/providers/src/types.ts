@@ -21,6 +21,7 @@ export interface SendEmailInput {
   headers?: Record<string, string>;
   tags?: EmailTag[];
   attachments?: EmailAttachment[];
+  raw?: Buffer;
 }
 
 export interface SendEmailResult {
@@ -34,24 +35,11 @@ export interface DnsRecord {
   ttl?: string;
 }
 
-export interface CreateDomainResult {
-  domain: string;
-  status: "pending" | "verified" | "failed";
-  dkimTokens: string[];
-  records: DnsRecord[];
-}
-
-export interface DomainStatusResult {
-  domain: string;
-  status: "pending" | "verified" | "failed";
-  dkimTokens: string[];
-  records: DnsRecord[];
-  verifiedAt: Date | null;
-}
+export type DomainStatus = "pending" | "verified" | "failed";
 
 export interface EmailProvider {
   readonly name: string;
-  send(input: SendEmailInput): Promise<SendEmailResult>;
-  createDomain(domain: string): Promise<CreateDomainResult>;
-  getDomainStatus(domain: string): Promise<DomainStatusResult>;
+  send(msg: SendEmailInput): Promise<{ providerId: string }>;
+  createDomain(name: string): Promise<DnsRecord[]>;
+  getDomainStatus(name: string): Promise<DomainStatus>;
 }
