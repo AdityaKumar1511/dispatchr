@@ -1,0 +1,28 @@
+import MailComposer from "nodemailer/lib/mail-composer/index.js";
+import type { SendEmailInput } from "./types.js";
+
+export async function buildRawMimeMessage(
+  input: SendEmailInput,
+): Promise<Buffer> {
+  const composer = new MailComposer({
+    from: input.from,
+    to: input.to,
+    cc: input.cc,
+    bcc: input.bcc,
+    replyTo: input.replyTo,
+    subject: input.subject,
+    html: input.html,
+    text: input.text,
+    headers: input.headers,
+    attachments: input.attachments?.map((att) => ({
+      filename: att.filename,
+      content:
+        typeof att.content === "string"
+          ? Buffer.from(att.content, "base64")
+          : att.content,
+      contentType: att.contentType,
+    })),
+  });
+
+  return composer.compile().build();
+}

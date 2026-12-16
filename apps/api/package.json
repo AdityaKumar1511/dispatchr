@@ -1,0 +1,25 @@
+{
+  "name": "@dispatchr/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@dispatchr/db": "workspace:*",
+    "@dispatchr/providers": "workspace:*",
+    "@hono/node-server": "^1.14.1",
+    "hono": "^4.7.6",
+    "pg-boss": "^10.3.1",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

@@ -1,0 +1,25 @@
+:root {
+  color-scheme: dark;
+  --bg: #07080a;
+  --surface: #0f1116;
+  --border: #1e222b;
+  --text: #f4f5f7;
+  --muted: #8b92a1;
+  --accent: #34d399;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
