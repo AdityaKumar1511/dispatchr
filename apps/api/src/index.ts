@@ -1,9 +1,9 @@
 import { serve } from "@hono/node-server";
-import { createDb, getDatabaseUrl, sql } from "@dispatchr/db";
-import { Hono } from "hono";
+import { createDb, getDatabaseUrl } from "@dispatchr/db";
 import PgBoss from "pg-boss";
+import { createApp } from "./app.js";
+import { SEND_EMAIL_QUEUE } from "./routes/emails.js";
 
-const app = new Hono();
 const { db, pool } = createDb();
 const boss = new PgBoss(getDatabaseUrl());
 
@@ -11,29 +11,14 @@ boss.on("error", (error: Error) => {
   console.error("[api] pg-boss error:", error);
 });
 
-app.get("/health", async (c) => {
-  try {
-    await db.execute(sql`SELECT 1`);
-    return c.json({ status: "ok", service: "api" });
-  } catch (err) {
-    console.error("[api] healthcheck failed:", err);
-    return c.json({ status: "error", service: "api" }, 503);
-  }
-});
-
-app.get("/", (c) => {
-  return c.json({
-    name: "dispatchr",
-    version: "0.1.0",
-    docs: "/health",
-  });
-});
+const app = createApp(db, boss);
 
 const port = Number(process.env.PORT ?? 3001);
 const hostname = process.env.HOST ?? "0.0.0.0";
 
 async function start() {
   await boss.start();
+  await boss.createQueue(SEND_EMAIL_QUEUE);
 
   const server = serve(
     {

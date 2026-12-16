@@ -1,0 +1,426 @@
+import crypto from "node:crypto";
+import {
+  and,
+  asc,
+  type Database,
+  desc,
+  domains,
+  emailEvents,
+  emails,
+  eq,
+  gt,
+  idempotencyKeys,
+  sql,
+} from "@dispatchr/db";
+import { Hono } from "hono";
+import type PgBoss from "pg-boss";
+import { z } from "zod";
+import {
+  listEmailsQuerySchema,
+  parseMailbox,
+  sendEmailSchema,
+} from "../lib/email-schema.js";
+import { ApiError, jsonError } from "../lib/errors.js";
+import { requireFullPermission } from "../middleware/auth.js";
+import type { AppEnv } from "../types.js";
+
+export const SEND_EMAIL_QUEUE = "send-email";
+const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
+const uuidSchema = z.string().uuid();
+
+function canonicalize(value: unknown): unknown {
+  if (Array.isArray(value)) {
+    return value.map(canonicalize);
+  }
+  if (value !== null && typeof value === "object") {
+    const sorted: Record<string, unknown> = {};
+    for (const key of Object.keys(value as Record<string, unknown>).sort()) {
+      const entry = (value as Record<string, unknown>)[key];
+      if (entry !== undefined) {
+        sorted[key] = canonicalize(entry);
+      }
+    }
+    return sorted;
+  }
+  return value;
+}
+
+function hashRequestPayload(payload: unknown): string {
+  const serialized = JSON.stringify(canonicalize(payload));
+  return crypto.createHash("sha256").update(serialized).digest("hex");
+}
+
+function isUniqueViolation(err: unknown): boolean {
+  return (
+    typeof err === "object" &&
+    err !== null &&
+    "code" in err &&
+    (err as { code: unknown }).code === "23505"
+  );
+}
+
+function formatEmailSummary(
+  row: typeof emails.$inferSelect,
+  lastEvent?: string,
+) {
+  return {
+    object: "email" as const,
+    id: row.id,
+    from: row.from,
+    to: row.to,
+    cc: row.cc,
+    bcc: row.bcc,
+    reply_to: row.replyTo,
+    subject: row.subject,
+    html: row.html,
+    text: row.text,
+    headers: row.headers,
+    tags: row.tags,
+    status: row.status,
+    last_event: lastEvent ?? row.status,
+    provider_id: row.providerId,
+    scheduled_at: row.scheduledAt ? row.scheduledAt.toISOString() : null,
+    last_error: row.lastError,
+    created_at: row.createdAt.toISOString(),
+  };
+}
+
+export function createEmailsRouter(db: Database, boss: PgBoss) {
+  const router = new Hono<AppEnv>();
+
+  router.post("/", async (c) => {
+    const team = c.get("team");
+    const apiKey = c.get("apiKey");
+
+    let rawBody: unknown;
+    try {
+      rawBody = await c.req.json();
+    } catch {
+      return jsonError(
+        c,
+        400,
+        "validation_error",
+        "Request body must be valid JSON.",
+      );
+    }
+
+    const parsed = sendEmailSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      const firstIssue = parsed.error.issues[0];
+      const fieldPath = firstIssue?.path.length
+        ? `${firstIssue.path.join(".")}: `
+        : "";
+      return jsonError(
+        c,
+        422,
+        "validation_error",
+        `${fieldPath}${firstIssue?.message ?? "Invalid request payload."}`,
+      );
+    }
+
+    const input = parsed.data;
+    const fromMailbox = parseMailbox(input.from);
+    if (!fromMailbox) {
+      return jsonError(
+        c,
+        422,
+        "invalid_from_address",
+        "Invalid `from` email address.",
+      );
+    }
+
+    const allowUnverified = process.env.ALLOW_UNVERIFIED_DOMAINS === "true";
+
+    const [domain] = await db
+      .select()
+      .from(domains)
+      .where(
+        and(eq(domains.teamId, team.id), eq(domains.name, fromMailbox.domain)),
+      )
+      .limit(1);
+
+    if (apiKey.domainId && (!domain || domain.id !== apiKey.domainId)) {
+      return jsonError(
+        c,
+        403,
+        "restricted_api_key",
+        "This API key is restricted to a different sending domain.",
+      );
+    }
+
+    if (!allowUnverified) {
+      if (!domain) {
+        return jsonError(
+          c,
+          403,
+          "validation_error",
+          `The ${fromMailbox.domain} domain is not registered for your team.`,
+        );
+      }
+      if (domain.status !== "verified") {
+        return jsonError(
+          c,
+          403,
+          "validation_error",
+          `The ${fromMailbox.domain} domain is not verified.`,
+        );
+      }
+    }
+
+    const idempotencyKey = c.req.header("Idempotency-Key")?.trim();
+    if (idempotencyKey !== undefined) {
+      if (idempotencyKey.length === 0 || idempotencyKey.length > 256) {
+        return jsonError(
+          c,
+          400,
+          "invalid_idempotency_key",
+          "Idempotency-Key header must be between 1 and 256 characters.",
+        );
+      }
+    }
+
+    const requestHash = idempotencyKey ? hashRequestPayload(input) : null;
+
+    if (idempotencyKey && requestHash) {
+      const [existing] = await db
+        .select()
+        .from(idempotencyKeys)
+        .where(
+          and(
+            eq(idempotencyKeys.teamId, team.id),
+            eq(idempotencyKeys.key, idempotencyKey),
+            gt(idempotencyKeys.expiresAt, new Date()),
+          ),
+        )
+        .limit(1);
+
+      if (existing) {
+        if (existing.requestHash !== requestHash) {
+          return jsonError(
+            c,
+            409,
+            "invalid_idempotency_key",
+            "Idempotency-Key was already used with a different request payload.",
+          );
+        }
+        return c.json(
+          existing.responseBody,
+          existing.responseStatus as 200 | 201,
+        );
+      }
+    }
+
+    const scheduledAt = input.scheduled_at ? new Date(input.scheduled_at) : null;
+
+    const attachments = input.attachments?.map((att) => ({
+      filename: att.filename,
+      content: att.content,
+      contentType: att.content_type,
+    }));
+
+    let createdEmailId: string;
+    let replayedResponse: {
+      status: number;
+      body: Record<string, unknown>;
+    } | null = null;
+
+    try {
+      createdEmailId = await db.transaction(async (tx) => {
+        const [inserted] = await tx
+          .insert(emails)
+          .values({
+            teamId: team.id,
+            domainId: domain?.id ?? null,
+            from: fromMailbox.raw,
+            to: input.to,
+            cc: input.cc ?? null,
+            bcc: input.bcc ?? null,
+            replyTo: input.reply_to ?? null,
+            subject: input.subject,
+            html: input.html ?? null,
+            text: input.text ?? null,
+            headers: input.headers ?? null,
+            tags: input.tags ?? null,
+            attachments: attachments ?? null,
+            status: "queued",
+            scheduledAt,
+          })
+          .returning({ id: emails.id });
+
+        if (!inserted) {
+          throw new ApiError(
+            500,
+            "application_error",
+            "Failed to persist email record.",
+          );
+        }
+
+        await tx.insert(emailEvents).values({
+          emailId: inserted.id,
+          type: "queued",
+          recipient: input.to[0] ?? null,
+          payload: {
+            scheduled_at: scheduledAt ? scheduledAt.toISOString() : null,
+          },
+        });
+
+        if (idempotencyKey && requestHash) {
+          const expiresAt = new Date(Date.now() + IDEMPOTENCY_TTL_MS);
+          await tx
+            .delete(idempotencyKeys)
+            .where(
+              and(
+                eq(idempotencyKeys.teamId, team.id),
+                eq(idempotencyKeys.key, idempotencyKey),
+              ),
+            );
+          await tx.insert(idempotencyKeys).values({
+            teamId: team.id,
+            key: idempotencyKey,
+            requestHash,
+            responseStatus: 200,
+            responseBody: { id: inserted.id },
+            expiresAt,
+          });
+        }
+
+        return inserted.id;
+      });
+    } catch (err) {
+      if (idempotencyKey && requestHash && isUniqueViolation(err)) {
+        const [existing] = await db
+          .select()
+          .from(idempotencyKeys)
+          .where(
+            and(
+              eq(idempotencyKeys.teamId, team.id),
+              eq(idempotencyKeys.key, idempotencyKey),
+            ),
+          )
+          .limit(1);
+
+        if (existing) {
+          if (existing.requestHash !== requestHash) {
+            return jsonError(
+              c,
+              409,
+              "invalid_idempotency_key",
+              "Idempotency-Key was already used with a different request payload.",
+            );
+          }
+          replayedResponse = {
+            status: existing.responseStatus,
+            body: existing.responseBody,
+          };
+        }
+      }
+
+      if (replayedResponse) {
+        return c.json(
+          replayedResponse.body,
+          replayedResponse.status as 200 | 201,
+        );
+      }
+
+      throw err;
+    }
+
+    if (scheduledAt && scheduledAt.getTime() > Date.now()) {
+      await boss.send(
+        SEND_EMAIL_QUEUE,
+        { emailId: createdEmailId },
+        { startAfter: scheduledAt },
+      );
+    } else {
+      await boss.send(SEND_EMAIL_QUEUE, { emailId: createdEmailId });
+    }
+
+    return c.json({ id: createdEmailId }, 200);
+  });
+
+  router.get("/", requireFullPermission, async (c) => {
+    const parsedQuery = listEmailsQuerySchema.safeParse({
+      limit: c.req.query("limit"),
+      offset: c.req.query("offset"),
+    });
+
+    if (!parsedQuery.success) {
+      return jsonError(
+        c,
+        400,
+        "validation_error",
+        parsedQuery.error.issues[0]?.message ?? "Invalid pagination parameters.",
+      );
+    }
+
+    const team = c.get("team");
+    const { limit, offset } = parsedQuery.data;
+
+    const [rows, countRows] = await Promise.all([
+      db
+        .select()
+        .from(emails)
+        .where(eq(emails.teamId, team.id))
+        .orderBy(desc(emails.createdAt), desc(emails.id))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(emails)
+        .where(eq(emails.teamId, team.id)),
+    ]);
+
+    const total = countRows[0]?.count ?? 0;
+
+    return c.json({
+      object: "list",
+      data: rows.map((row) => formatEmailSummary(row)),
+      has_more: offset + rows.length < total,
+      pagination: {
+        limit,
+        offset,
+        total,
+      },
+    });
+  });
+
+  router.get("/:id", requireFullPermission, async (c) => {
+    const id = c.req.param("id");
+    if (!uuidSchema.safeParse(id).success) {
+      return jsonError(c, 404, "not_found", "Email not found.");
+    }
+
+    const team = c.get("team");
+
+    const [email] = await db
+      .select()
+      .from(emails)
+      .where(and(eq(emails.id, id), eq(emails.teamId, team.id)))
+      .limit(1);
+
+    if (!email) {
+      return jsonError(c, 404, "not_found", "Email not found.");
+    }
+
+    const events = await db
+      .select()
+      .from(emailEvents)
+      .where(eq(emailEvents.emailId, email.id))
+      .orderBy(asc(emailEvents.createdAt));
+
+    const lastEvent = events.at(-1)?.type ?? email.status;
+
+    return c.json({
+      ...formatEmailSummary(email, lastEvent),
+      events: events.map((ev) => ({
+        id: ev.id,
+        type: ev.type,
+        recipient: ev.recipient,
+        payload: ev.payload,
+        created_at: ev.createdAt.toISOString(),
+      })),
+    });
+  });
+
+  return router;
+}

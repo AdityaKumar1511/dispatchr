@@ -33,6 +33,7 @@ services:
       PORT: ${PORT:-3001}
       HOST: 0.0.0.0
       DATABASE_URL: postgresql://${POSTGRES_USER:-dispatchr}:${POSTGRES_PASSWORD:-dispatchr}@postgres:5432/${POSTGRES_DB:-dispatchr}
+      ALLOW_UNVERIFIED_DOMAINS: ${ALLOW_UNVERIFIED_DOMAINS:-false}
       AWS_REGION: ${AWS_REGION:-us-east-1}
       AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
       AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}

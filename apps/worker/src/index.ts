@@ -1,7 +1,7 @@
 import { createDb, getDatabaseUrl } from "@dispatchr/db";
 import PgBoss from "pg-boss";
 
-export const EMAIL_SEND_QUEUE = "email.send";
+export const SEND_EMAIL_QUEUE = "send-email";
 
 const { pool } = createDb();
 const boss = new PgBoss(getDatabaseUrl());
@@ -12,7 +12,7 @@ boss.on("error", (error: Error) => {
 
 async function start() {
   await boss.start();
-  await boss.createQueue(EMAIL_SEND_QUEUE);
+  await boss.createQueue(SEND_EMAIL_QUEUE);
 
   const concurrency = Math.max(
     1,
@@ -21,7 +21,7 @@ async function start() {
 
   for (let i = 0; i < concurrency; i++) {
     await boss.work<{ emailId: string }>(
-      EMAIL_SEND_QUEUE,
+      SEND_EMAIL_QUEUE,
       { batchSize: 1 },
       async (jobs) => {
         for (const job of jobs) {
@@ -34,7 +34,7 @@ async function start() {
   }
 
   console.log(
-    `[worker] Dispatchr worker started (queue=${EMAIL_SEND_QUEUE}, concurrency=${concurrency})`,
+    `[worker] Dispatchr worker started (queue=${SEND_EMAIL_QUEUE}, concurrency=${concurrency})`,
   );
 
   const shutdown = async () => {

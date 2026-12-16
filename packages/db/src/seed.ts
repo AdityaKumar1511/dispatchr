@@ -3,15 +3,31 @@ import { eq } from "drizzle-orm";
 import { createDb } from "./client.js";
 import { apiKeys, teams } from "./schema.js";
 
+const BASE62_ALPHABET =
+  "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+function encodeBase62(bytes: Buffer): string {
+  let num = BigInt(`0x${bytes.toString("hex")}`);
+  if (num === 0n) {
+    return "0".repeat(43);
+  }
+  let out = "";
+  while (num > 0n) {
+    out = BASE62_ALPHABET[Number(num % 62n)] + out;
+    num /= 62n;
+  }
+  return out.padStart(43, "0");
+}
+
 function generateApiKey(): {
   plaintext: string;
   keyHash: string;
   prefix: string;
 } {
-  const random = crypto.randomBytes(24).toString("hex");
-  const plaintext = `dp_live_${random}`;
+  const random = encodeBase62(crypto.randomBytes(32));
+  const plaintext = `re_${random}`;
   const keyHash = crypto.createHash("sha256").update(plaintext).digest("hex");
-  const prefix = plaintext.slice(0, 12);
+  const prefix = plaintext.slice(0, 8);
   return { plaintext, keyHash, prefix };
 }
 
