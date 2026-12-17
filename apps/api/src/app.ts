@@ -1,15 +1,26 @@
 import { type Database, sql } from "@dispatchr/db";
+import { createEmailProvider, type EmailProvider } from "@dispatchr/providers";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type PgBoss from "pg-boss";
 import { ApiError, jsonError } from "./lib/errors.js";
-import { createAuthMiddleware } from "./middleware/auth.js";
+import {
+  createAuthMiddleware,
+  requireFullPermission,
+} from "./middleware/auth.js";
+import { createApiKeysRouter } from "./routes/api-keys.js";
+import { createDomainsRouter } from "./routes/domains.js";
 import { createEmailsRouter } from "./routes/emails.js";
+import { createSuppressionsRouter } from "./routes/suppressions.js";
 import type { AppEnv } from "./types.js";
 
 const MAX_REQUEST_BODY_BYTES = 45 * 1024 * 1024; // 45 MB ceiling
 
-export function createApp(db: Database, boss: PgBoss) {
+export function createApp(
+  db: Database,
+  boss: PgBoss,
+  provider: EmailProvider = createEmailProvider(),
+) {
   const app = new Hono<AppEnv>();
 
   app.onError((err, c) => {
@@ -76,10 +87,23 @@ export function createApp(db: Database, boss: PgBoss) {
   );
 
   const auth = createAuthMiddleware(db);
+
   app.use("/emails", auth);
   app.use("/emails/*", auth);
 
+  app.use("/api-keys", auth, requireFullPermission);
+  app.use("/api-keys/*", auth, requireFullPermission);
+
+  app.use("/suppressions", auth, requireFullPermission);
+  app.use("/suppressions/*", auth, requireFullPermission);
+
+  app.use("/domains", auth, requireFullPermission);
+  app.use("/domains/*", auth, requireFullPermission);
+
   app.route("/emails", createEmailsRouter(db, boss));
+  app.route("/api-keys", createApiKeysRouter(db));
+  app.route("/suppressions", createSuppressionsRouter(db));
+  app.route("/domains", createDomainsRouter(db, provider));
 
   return app;
 }

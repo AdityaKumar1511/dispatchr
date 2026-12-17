@@ -388,7 +388,7 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
     });
   });
 
-  router.get("/:id", requireFullPermission, async (c) => {
+  router.get("/:id", async (c) => {
     const id = c.req.param("id");
     if (!uuidSchema.safeParse(id).success) {
       return jsonError(c, 404, "not_found", "Email not found.");

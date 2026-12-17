@@ -5,6 +5,7 @@ export {
   asc,
   desc,
   eq,
+  getTableName,
   gt,
   gte,
   inArray,
@@ -14,3 +15,4 @@ export {
   ne,
   sql,
 } from "drizzle-orm";
+export { PgDialect } from "drizzle-orm/pg-core";

@@ -1,17 +1,19 @@
 import { serve } from "@hono/node-server";
 import { createDb, getDatabaseUrl } from "@dispatchr/db";
+import { createEmailProvider } from "@dispatchr/providers";
 import PgBoss from "pg-boss";
 import { createApp } from "./app.js";
 import { SEND_EMAIL_QUEUE } from "./routes/emails.js";
 
 const { db, pool } = createDb();
 const boss = new PgBoss(getDatabaseUrl());
+const provider = createEmailProvider();
 
 boss.on("error", (error: Error) => {
   console.error("[api] pg-boss error:", error);
 });
 
-const app = createApp(db, boss);
+const app = createApp(db, boss, provider);
 
 const port = Number(process.env.PORT ?? 3001);
 const hostname = process.env.HOST ?? "0.0.0.0";
@@ -31,7 +33,7 @@ async function start() {
     },
     (info) => {
       console.log(
-        `[api] Dispatchr API listening on http://${info.address}:${info.port}`,
+        `[api] Dispatchr API listening on http://${info.address}:${info.port} (provider=${provider.name})`,
       );
     },
   );
@@ -40,6 +42,9 @@ async function start() {
     console.log("[api] Shutting down...");
     server.close();
     await boss.stop();
+    if ("close" in provider && typeof provider.close === "function") {
+      provider.close();
+    }
     await pool.end();
     process.exit(0);
   };
