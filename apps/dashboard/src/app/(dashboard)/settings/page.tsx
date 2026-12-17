@@ -14,50 +14,54 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-400">
+      <div className="border-b border-[rgba(238,227,209,0.16)] pb-5">
+        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#f85e34]">
           06 // RUNTIME CONFIGURATION
         </div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">
-          Settings
+        <h1 className="mt-1 font-display text-4xl font-bold uppercase tracking-[-0.02em] text-[#eee3d1] sm:text-5xl">
+          System{" "}
+          <em className="font-serif font-normal italic lowercase text-[#f8a351]">
+            settings
+          </em>
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
-          Read-only runtime environment telemetry for this self-hosted
-          Dispatchr instance.
+        <p className="mt-2 text-sm text-[rgba(238,227,209,0.68)]">
+          Read-only environment dossier for this self-hosted Dispatchr node.
         </p>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded border border-white/[0.08] bg-[#0b0e14] p-5">
-          <div className="flex items-center gap-2 border-b border-white/[0.07] pb-3 font-mono text-xs uppercase tracking-[0.14em] text-emerald-300">
+        <section className="mv-plate p-5">
+          <div className="flex items-center gap-2 border-b border-[rgba(238,227,209,0.14)] pb-3 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#f85e34]">
             <Server className="h-4 w-4" />
             Transport & API
           </div>
 
           <dl className="mt-4 space-y-3 font-mono text-xs">
-            <div className="flex items-center justify-between border-b border-white/[0.05] pb-2.5">
-              <dt className="text-slate-500">PROVIDER MODE</dt>
-              <dd className="rounded border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-0.5 text-emerald-200 uppercase">
+            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
+              <dt className="text-[rgba(238,227,209,0.55)]">PROVIDER MODE</dt>
+              <dd className="border border-[#f85e34]/45 bg-[#f85e34]/12 px-2.5 py-0.5 font-bold uppercase text-[#f85e34]">
                 {provider}
               </dd>
             </div>
-            <div className="flex items-center justify-between border-b border-white/[0.05] pb-2.5">
-              <dt className="text-slate-500">API BASE URL</dt>
-              <dd className="text-slate-200">{apiBaseUrl}</dd>
+            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
+              <dt className="text-[rgba(238,227,209,0.55)]">API BASE URL</dt>
+              <dd className="text-[#eee3d1]">{apiBaseUrl}</dd>
             </div>
-            <div className="flex items-center justify-between border-b border-white/[0.05] pb-2.5">
-              <dt className="text-slate-500">
+            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
+              <dt className="text-[rgba(238,227,209,0.55)]">
                 {provider === "smtp" ? "SMTP TARGET" : "AWS REGION"}
               </dt>
-              <dd className="text-slate-200">
+              <dd className="text-[#eee3d1]">
                 {provider === "smtp" ? `${smtpHost}:${smtpPort}` : awsRegion}
               </dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-slate-500">ALLOW_UNVERIFIED_DOMAINS</dt>
+              <dt className="text-[rgba(238,227,209,0.55)]">
+                ALLOW_UNVERIFIED_DOMAINS
+              </dt>
               <dd
                 className={
-                  allowUnverified ? "text-amber-300" : "text-emerald-300"
+                  allowUnverified ? "text-[#f8a351]" : "text-[#4ade80]"
                 }
               >
                 {allowUnverified ? "true (dev)" : "false (strict)"}
@@ -66,39 +70,39 @@ export default async function SettingsPage() {
           </dl>
         </section>
 
-        <section className="rounded border border-white/[0.08] bg-[#0b0e14] p-5">
-          <div className="flex items-center gap-2 border-b border-white/[0.07] pb-3 font-mono text-xs uppercase tracking-[0.14em] text-emerald-300">
+        <section className="mv-plate p-5">
+          <div className="flex items-center gap-2 border-b border-[rgba(238,227,209,0.14)] pb-3 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#f85e34]">
             <Settings2 className="h-4 w-4" />
-            Workspace Identity
+            Workspace Dossier
           </div>
 
           <dl className="mt-4 space-y-3 font-mono text-xs">
-            <div className="flex items-center justify-between border-b border-white/[0.05] pb-2.5">
-              <dt className="text-slate-500">TEAM NAME</dt>
-              <dd className="text-slate-200">{ctx.team.name}</dd>
+            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
+              <dt className="text-[rgba(238,227,209,0.55)]">TEAM NAME</dt>
+              <dd className="text-[#eee3d1]">{ctx.team.name}</dd>
             </div>
-            <div className="flex items-center justify-between border-b border-white/[0.05] pb-2.5">
-              <dt className="text-slate-500">TEAM SLUG</dt>
-              <dd className="text-emerald-300">{ctx.team.slug}</dd>
+            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
+              <dt className="text-[rgba(238,227,209,0.55)]">TEAM SLUG</dt>
+              <dd className="text-[#f8a351]">{ctx.team.slug}</dd>
             </div>
-            <div className="flex items-center justify-between border-b border-white/[0.05] pb-2.5">
-              <dt className="text-slate-500">TEAM ID</dt>
-              <dd className="text-slate-300">{ctx.team.id}</dd>
+            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
+              <dt className="text-[rgba(238,227,209,0.55)]">TEAM ID</dt>
+              <dd className="text-[rgba(238,227,209,0.78)]">{ctx.team.id}</dd>
             </div>
             <div className="flex items-center justify-between">
-              <dt className="text-slate-500">OPERATOR</dt>
-              <dd className="text-slate-200">{ctx.user.email}</dd>
+              <dt className="text-[rgba(238,227,209,0.55)]">OPERATOR</dt>
+              <dd className="text-[#eee3d1]">{ctx.user.email}</dd>
             </div>
           </dl>
         </section>
       </div>
 
-      <section className="rounded border border-white/[0.08] bg-[#0b0e14] p-5">
-        <div className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.14em] text-slate-300">
-          <Terminal className="h-4 w-4 text-emerald-400" />
+      <section className="mv-plate p-5">
+        <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#eee3d1]">
+          <Terminal className="h-4 w-4 text-[#f85e34]" />
           Quick SDK Snippet
         </div>
-        <pre className="mt-3 overflow-x-auto rounded border border-white/[0.08] bg-[#06070a] p-4 font-mono text-xs text-emerald-200">
+        <pre className="mt-3 overflow-x-auto border border-[rgba(238,227,209,0.16)] bg-[#020202] p-4 font-mono text-xs text-[#f8a351]">
 {`import { Dispatchr } from "@dispatchr/sdk";
 
 const dispatchr = new Dispatchr(process.env.DISPATCHR_API_KEY!, {

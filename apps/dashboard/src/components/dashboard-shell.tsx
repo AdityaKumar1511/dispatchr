@@ -9,13 +9,13 @@ import {
   Menu,
   Settings,
   ShieldBan,
-  Terminal,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { authClient } from "@/lib/auth-client";
+import { ArrowUpRight } from "./arrow-icon";
 import { LivePulseDot } from "./status-pill";
 
 interface NavItem {
@@ -75,18 +75,24 @@ export function DashboardShell({
   };
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#080a0f] border-r border-white/[0.08]">
+    <div className="flex h-full flex-col justify-between border-r border-[rgba(238,227,209,0.16)] bg-[#070709]/95 backdrop-blur-md">
       <div>
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-4 py-4">
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <span className="flex h-8 w-8 items-center justify-center rounded border border-emerald-400/35 bg-emerald-500/10 text-emerald-300 shadow-[0_0_16px_rgba(52,211,153,0.16)]">
-              <Terminal className="h-4 w-4" />
+        <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.16)] px-4 py-4">
+          <Link href="/" className="group flex items-center gap-3">
+            <span
+              className="inline-flex h-9 items-center justify-center bg-[#f85e34] px-2.5 font-display text-lg font-bold tracking-[-0.02em] text-[#020202] transition-transform duration-200 group-hover:scale-105 group-hover:bg-[#f8a351]"
+              style={{
+                clipPath:
+                  "polygon(0% 4%, 100% 0%, 96% 96%, 2% 100%)",
+              }}
+            >
+              DP
             </span>
             <div>
-              <div className="font-mono text-xs font-semibold tracking-[0.16em] text-white">
-                DISPATCHR
+              <div className="font-display text-lg font-bold uppercase tracking-[0.02em] leading-none text-[#eee3d1]">
+                Dispatchr
               </div>
-              <div className="font-mono text-[10px] tracking-[0.12em] text-slate-400">
+              <div className="mt-1 font-mono text-[9.5px] tracking-[0.14em] text-[#f8a351]">
                 CTRL // {providerMode.toUpperCase()}
               </div>
             </div>
@@ -94,21 +100,21 @@ export function DashboardShell({
           <button
             type="button"
             onClick={() => setMobileOpen(false)}
-            className="rounded p-1 text-slate-400 hover:text-white lg:hidden"
+            className="p-1 text-[#eee3d1]/60 hover:text-[#eee3d1] lg:hidden"
             aria-label="Close navigation"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="border-b border-white/[0.06] px-4 py-3">
-          <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
+        <div className="border-b border-[rgba(238,227,209,0.14)] px-4 py-3.5">
+          <div className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-[rgba(238,227,209,0.52)]">
             Active Workspace
           </div>
-          <div className="mt-1 truncate text-xs font-medium text-slate-200">
+          <div className="mt-1 truncate text-sm font-medium text-[#eee3d1]">
             {team.name}
           </div>
-          <div className="font-mono text-[11px] text-emerald-400/80 truncate">
+          <div className="truncate font-mono text-[10px] tracking-wider text-[#f85e34]">
             {team.slug}
           </div>
         </div>
@@ -122,25 +128,27 @@ export function DashboardShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={`group flex items-center justify-between rounded border px-3 py-2 text-xs transition-all duration-150 ${
+                className={`group flex items-center justify-between border px-3 py-2.5 text-xs transition-all duration-150 ${
                   active
-                    ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200 shadow-[inset_0_0_20px_rgba(52,211,153,0.06)]"
-                    : "border-transparent text-slate-400 hover:border-white/[0.08] hover:bg-white/[0.03] hover:text-slate-100"
+                    ? "border-[#f85e34]/55 bg-[#f85e34]/[0.12] text-[#eee3d1] shadow-[inset_2px_0_0_#f85e34]"
+                    : "border-transparent text-[rgba(238,227,209,0.68)] hover:border-[rgba(238,227,209,0.16)] hover:bg-white/[0.03] hover:text-[#eee3d1]"
                 }`}
               >
                 <span className="flex items-center gap-2.5">
                   <Icon
                     className={`h-3.5 w-3.5 ${
                       active
-                        ? "text-emerald-300"
-                        : "text-slate-500 group-hover:text-slate-300"
+                        ? "text-[#f85e34]"
+                        : "text-[rgba(238,227,209,0.45)] group-hover:text-[#f8a351]"
                     }`}
                   />
                   <span className="font-medium tracking-wide">{item.label}</span>
                 </span>
                 <span
-                  className={`font-mono text-[10px] ${
-                    active ? "text-emerald-400" : "text-slate-600"
+                  className={`font-mono text-[9.5px] tracking-[0.14em] ${
+                    active
+                      ? "text-[#f85e34]"
+                      : "text-[rgba(238,227,209,0.34)] group-hover:text-[rgba(238,227,209,0.65)]"
                   }`}
                 >
                   {item.code}
@@ -151,12 +159,12 @@ export function DashboardShell({
         </nav>
       </div>
 
-      <div className="border-t border-white/[0.08] p-4">
-        <div className="mb-3 rounded border border-white/[0.07] bg-[#0d1119] p-2.5">
-          <div className="truncate text-xs font-medium text-slate-200">
+      <div className="border-t border-[rgba(238,227,209,0.16)] p-4">
+        <div className="mb-3 border border-[rgba(238,227,209,0.14)] bg-[#020202] p-3">
+          <div className="truncate text-xs font-medium text-[#eee3d1]">
             {user.name || "Operator"}
           </div>
-          <div className="truncate font-mono text-[11px] text-slate-400">
+          <div className="mt-0.5 truncate font-mono text-[10px] text-[rgba(238,227,209,0.58)]">
             {user.email}
           </div>
         </div>
@@ -164,7 +172,7 @@ export function DashboardShell({
           type="button"
           onClick={handleSignOut}
           disabled={signingOut}
-          className="flex w-full items-center justify-center gap-2 rounded border border-white/[0.09] bg-white/[0.02] px-3 py-1.5 font-mono text-[11px] tracking-[0.08em] text-slate-300 transition hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-200 disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-2 border border-[rgba(238,227,209,0.18)] bg-[#0c0c0e] px-3 py-2 font-mono text-[10px] font-bold tracking-[0.14em] text-[#eee3d1]/80 transition hover:border-[#ce1f1a]/70 hover:bg-[#ce1f1a]/15 hover:text-[#ff867c] disabled:opacity-50"
         >
           <LogOut className="h-3.5 w-3.5" />
           {signingOut ? "DISCONNECTING..." : "SIGN OUT"}
@@ -174,9 +182,9 @@ export function DashboardShell({
   );
 
   return (
-    <div className="min-h-screen flex bg-[#06070a] text-[#eef1f6]">
+    <div className="min-h-screen flex bg-transparent text-[#eee3d1]">
       {/* Desktop rail */}
-      <aside className="hidden lg:block lg:w-60 lg:shrink-0">
+      <aside className="hidden lg:block lg:w-64 lg:shrink-0">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
@@ -184,42 +192,49 @@ export function DashboardShell({
       {mobileOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-black/75 backdrop-blur-xs"
+            className="fixed inset-0 bg-black/80 backdrop-blur-xs"
             onClick={() => setMobileOpen(false)}
           />
-          <div className="relative z-10 w-64 max-w-[80vw]">
+          <div className="relative z-10 w-64 max-w-[82vw]">
             {sidebarContent}
           </div>
         </div>
       )}
 
-      {/* Main telemetry viewport */}
+      {/* Main viewport */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.08] bg-[#06070a]/85 px-4 py-3 backdrop-blur-md sm:px-6">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-[rgba(238,227,209,0.16)] bg-[#020202]/85 px-4 py-3 backdrop-blur-md sm:px-7">
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
-              className="rounded border border-white/[0.09] p-1.5 text-slate-300 hover:text-white lg:hidden"
+              className="border border-[rgba(238,227,209,0.2)] p-1.5 text-[#eee3d1] lg:hidden"
               aria-label="Open navigation"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div className="flex items-center gap-2 font-mono text-[11px] tracking-[0.12em] text-slate-400">
-              <span className="text-emerald-400">$</span>
-              <span>dispatchr</span>
-              <span className="text-slate-600">/</span>
-              <span className="text-slate-200">
-                {pathname === "/" ? "overview" : pathname.slice(1)}
+            <div className="flex items-center gap-2 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.58)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#f85e34]" />
+              <span>DISPATCHR</span>
+              <span className="text-[rgba(238,227,209,0.3)]">/</span>
+              <span className="text-[#eee3d1]">
+                {pathname === "/" ? "OVERVIEW" : pathname.slice(1).toUpperCase()}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="hidden sm:inline-flex items-center rounded border border-white/[0.08] bg-[#0b0e14] px-2.5 py-1 font-mono text-[10px] tracking-[0.12em] text-slate-300">
-              PROVIDER:{providerMode.toUpperCase()}
+            <Link
+              href="/emails"
+              className="hidden sm:inline-flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[#eee3d1]/80 underline-sweep hover:text-[#f85e34]"
+            >
+              <span>LIVE STREAM</span>
+              <ArrowUpRight size={12} />
+            </Link>
+            <span className="hidden md:inline-flex items-center border border-[rgba(238,227,209,0.18)] bg-[#0c0c0e] px-2.5 py-1 font-mono text-[9.5px] font-bold tracking-[0.14em] text-[#f8a351]">
+              MODE:{providerMode.toUpperCase()}
             </span>
-            <LivePulseDot label="TELEMETRY ONLINE" />
+            <LivePulseDot label="ONLINE" />
           </div>
         </header>
 

@@ -1,54 +1,213 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-display), ui-sans-serif, sans-serif;
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-serif), Georgia, serif;
+  --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 :root {
   color-scheme: dark;
-  --bg: #06070a;
-  --surface: #0b0e14;
-  --surface-elevated: #111622;
-  --border: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --text: #eef1f6;
-  --muted: #7c8598;
-  --accent: #34d399;
+
+  /* ── MONUMENT VALLEY COLOR SYSTEM ── */
+  --japanese-maple: #760000;
+  --thunderbird: #ce1f1a;
+  --flamingo: #f85e34;
+  --tan-hide: #f8a351;
+  --piper: #bd6623;
+  --aths-special: #eee3d1;
+  --ming: #3b758b;
+  --electric: #5cc2e6;
+  --live-green: #4ade80;
+  --black: #020202;
+
+  /* ── SEMANTIC TOKENS ── */
+  --bg: var(--black);
+  --surface: #0c0c0e;
+  --surface-2: #141418;
+  --border: rgba(238, 227, 209, 0.16);
+  --border-strong: rgba(238, 227, 209, 0.3);
+  --text: var(--aths-special);
+  --text-secondary: rgba(238, 227, 209, 0.8);
+  --text-muted: rgba(238, 227, 209, 0.58);
+  --rule: rgba(238, 227, 209, 0.16);
+
+  --easing-monument: cubic-bezier(0.25, 1, 0.5, 1);
+  --easing-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --easing-underline: cubic-bezier(0.45, 0, 0.55, 1);
+
+  --grain-url: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
 }
 
 * {
   box-sizing: border-box;
 }
 
-html,
+html {
+  overflow-x: clip;
+  background: var(--black);
+}
+
 body {
   min-height: 100%;
-  background-color: var(--bg);
-  color: var(--text);
-  font-family: var(--font-sans);
+  background: var(--black);
+  color: var(--aths-special);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  letter-spacing: -0.015em;
+  font-synthesis: none;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  isolation: isolate;
 }
 
-/* Subtle mission-control dot-grid backdrop */
-.bg-telemetry-grid {
-  background-color: var(--bg);
-  background-image:
-    radial-gradient(rgba(52, 211, 153, 0.06) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(16, 185, 129, 0.025), transparent 280px);
-  background-size: 24px 24px, 100% 100%;
+/* ── BACKGROUND DRAFTING CANVAS & TEXTURE ── */
+.drafting-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
 }
 
+.drafting-grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.04;
+  mix-blend-mode: soft-light;
+  background-image: var(--grain-url);
+  background-size: 180px 180px;
+}
+
+/* ── MONUMENT POLYGON RECT BUTTON ── */
+.rect-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 20px;
+  font-family: var(--font-mono), monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  text-decoration: none;
+  background: var(--flamingo);
+  color: var(--black);
+  border: none;
+  cursor: pointer;
+  clip-path: polygon(0% 4%, 34% 0%, 70% 3%, 100% 0%, 98% 95%, 66% 100%, 28% 96%, 1% 100%);
+  transition:
+    clip-path 0.35s var(--easing-spring),
+    background-color 0.22s ease,
+    color 0.22s ease,
+    transform 0.3s var(--easing-spring);
+}
+
+.rect-btn:hover:not(:disabled) {
+  background: var(--tan-hide);
+  color: var(--black);
+  clip-path: polygon(2% 0%, 38% 4%, 72% 0%, 99% 4%, 100% 100%, 62% 95%, 30% 100%, 0% 96%);
+  transform: translateY(-1px) scale(1.015);
+}
+
+.rect-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rect-btn--cream {
+  background: var(--aths-special);
+  color: var(--black);
+}
+
+.rect-btn--cream:hover:not(:disabled) {
+  background: var(--tan-hide);
+  color: var(--black);
+}
+
+.rect-btn--dark {
+  background: var(--surface-2);
+  color: var(--aths-special);
+}
+
+.rect-btn--dark:hover:not(:disabled) {
+  background: var(--flamingo);
+  color: var(--black);
+}
+
+/* ── MONUMENT UNDERLINE SWEEP ── */
+.underline-sweep > span {
+  background-image: linear-gradient(transparent calc(100% - 1.5px), currentColor 1.5px);
+  background-position: left calc(100% - 1px);
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  transition: background-size 0.32s var(--easing-underline);
+}
+
+.underline-sweep:hover > span,
+.underline-sweep:focus-visible > span {
+  background-size: 100% 100%;
+}
+
+/* ── SHARED ARROW MICRO-MOTION ── */
+.ui-arrow {
+  flex-shrink: 0;
+  vertical-align: -0.125em;
+  transition: transform 220ms var(--easing-monument);
+}
+
+a:hover .ui-arrow[data-dir="up-right"],
+button:hover .ui-arrow[data-dir="up-right"] {
+  transform: translate(2px, -2px);
+}
+
+a:hover .ui-arrow[data-dir="right"],
+button:hover .ui-arrow[data-dir="right"] {
+  transform: translateX(3px);
+}
+
+/* ── MONUMENT PLATES & SURFACES ── */
+.mv-plate {
+  background: rgba(12, 12, 14, 0.92);
+  border: 1px solid rgba(238, 227, 209, 0.16);
+  backdrop-filter: blur(8px);
+}
+
+.mv-plate-elevated {
+  background: rgba(20, 20, 24, 0.95);
+  border: 1px solid rgba(238, 227, 209, 0.22);
+}
+
+.mv-input {
+  background: var(--black);
+  border: 1px solid rgba(238, 227, 209, 0.18);
+  color: var(--aths-special);
+  transition: border-color 0.2s var(--easing-monument);
+}
+
+.mv-input::placeholder {
+  color: rgba(238, 227, 209, 0.34);
+}
+
+.mv-input:focus {
+  outline: none;
+  border-color: var(--flamingo);
+}
+
+/* ── LIVE STREAM ANIMATIONS ── */
 @keyframes rowSlideIn {
   0% {
     opacity: 0;
     transform: translateY(-10px);
-    background-color: rgba(52, 211, 153, 0.14);
+    background-color: rgba(248, 94, 52, 0.16);
   }
   65% {
     opacity: 1;
     transform: translateY(0);
-    background-color: rgba(52, 211, 153, 0.07);
+    background-color: rgba(248, 163, 81, 0.08);
   }
   100% {
     opacity: 1;
@@ -58,37 +217,54 @@ body {
 }
 
 .animate-row-slide-in {
-  animation: rowSlideIn 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: rowSlideIn 0.75s var(--easing-monument) forwards;
 }
 
-@keyframes statusPulse {
-  0%, 100% {
+@keyframes pulse-dot {
+  0%,
+  100% {
     opacity: 1;
   }
   50% {
-    opacity: 0.45;
+    opacity: 0.35;
   }
 }
 
-.animate-status-pulse {
-  animation: statusPulse 1.8s ease-in-out infinite;
+.pulse-dot {
+  animation: pulse-dot 1.9s ease-in-out infinite;
 }
 
-/* Custom thin dark scrollbars */
+::selection {
+  background: var(--flamingo);
+  color: var(--black);
+}
+
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 5px;
+  height: 5px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #06070a;
+  background: var(--black);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 3px;
+  background: rgba(248, 94, 52, 0.65);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.22);
+  background: var(--flamingo);
+}
+
+*:focus-visible {
+  outline: 2px solid var(--tan-hide);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rect-btn,
+  .underline-sweep > span,
+  .ui-arrow {
+    transition: none !important;
+  }
 }

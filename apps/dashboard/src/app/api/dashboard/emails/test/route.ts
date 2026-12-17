@@ -41,22 +41,22 @@ export async function POST(request: NextRequest) {
 
   const html = `<!doctype html>
 <html>
-  <body style="margin:0;padding:24px;background:#0a0d12;color:#e5e7eb;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
-    <div style="max-width:520px;border:1px solid #1f2937;background:#111622;padding:24px;border-radius:8px;">
-      <div style="font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#34d399;margin-bottom:12px;">
+  <body style="margin:0;padding:24px;background:#020202;color:#eee3d1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
+    <div style="max-width:520px;border:1px solid rgba(238,227,209,0.2);background:#0c0c0e;padding:24px;">
+      <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#f85e34;font-weight:700;margin-bottom:12px;">
         DISPATCHR // MISSION CONTROL PROBE
       </div>
-      <h1 style="margin:0 0 12px;font-size:18px;color:#f9fafb;font-family:system-ui,sans-serif;">
+      <h1 style="margin:0 0 12px;font-size:20px;color:#eee3d1;font-family:system-ui,sans-serif;">
         Pipeline verification passed
       </h1>
-      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:#9ca3af;font-family:system-ui,sans-serif;">
-        This test dispatch was submitted through <strong style="color:#f3f4f6;">POST /emails</strong>,
-        persisted in Postgres, and queued on <code style="color:#34d399;">send-email</code>.
+      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:rgba(238,227,209,0.75);font-family:system-ui,sans-serif;">
+        This test dispatch was submitted through <strong style="color:#eee3d1;">POST /emails</strong>,
+        persisted in Postgres, and queued on <code style="color:#f8a351;">send-email</code>.
       </p>
-      <table style="width:100%;border-collapse:collapse;font-size:12px;color:#d1d5db;">
-        <tr><td style="padding:6px 0;color:#6b7280;">Workspace</td><td style="padding:6px 0;">${ctx.team.name}</td></tr>
-        <tr><td style="padding:6px 0;color:#6b7280;">Recipient</td><td style="padding:6px 0;">${toAddress}</td></tr>
-        <tr><td style="padding:6px 0;color:#6b7280;">Timestamp</td><td style="padding:6px 0;">${timestamp}</td></tr>
+      <table style="width:100%;border-collapse:collapse;font-size:12px;color:#eee3d1;">
+        <tr><td style="padding:6px 0;color:rgba(238,227,209,0.5);">Workspace</td><td style="padding:6px 0;">${ctx.team.name}</td></tr>
+        <tr><td style="padding:6px 0;color:rgba(238,227,209,0.5);">Recipient</td><td style="padding:6px 0;">${toAddress}</td></tr>
+        <tr><td style="padding:6px 0;color:rgba(238,227,209,0.5);">Timestamp</td><td style="padding:6px 0;color:#f8a351;">${timestamp}</td></tr>
       </table>
     </div>
   </body>

@@ -79,20 +79,23 @@ export function DomainsView() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-400">
+      <div className="border-b border-[rgba(238,227,209,0.16)] pb-5">
+        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#f85e34]">
           03 // SENDING IDENTITIES
         </div>
-        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">
-          Domains
+        <h1 className="mt-1 font-display text-4xl font-bold uppercase tracking-[-0.02em] text-[#eee3d1] sm:text-5xl">
+          Verified{" "}
+          <em className="font-serif font-normal italic lowercase text-[#f8a351]">
+            domains
+          </em>
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-2 text-sm text-[rgba(238,227,209,0.68)]">
           Active provider:{" "}
-          <span className="font-mono text-emerald-300">
+          <span className="font-mono text-xs font-bold text-[#f85e34]">
             {provider.toUpperCase()}
           </span>
           {provider === "smtp"
-            ? " — domains are verified immediately; DKIM/SPF/DMARC cards are shown for DNS readiness."
+            ? " — domains are marked verified immediately; DKIM / SPF / DMARC cards stay visible for SES readiness."
             : " — add the DKIM, SPF, and DMARC records below to verify sending."}
         </p>
       </div>
@@ -100,10 +103,10 @@ export function DomainsView() {
       {/* Add domain form */}
       <form
         onSubmit={handleAdd}
-        className="flex flex-col gap-3 rounded border border-white/[0.08] bg-[#0b0e14] p-4 sm:flex-row sm:items-end"
+        className="mv-plate flex flex-col gap-3 p-4 sm:flex-row sm:items-end"
       >
         <div className="flex-1">
-          <label className="mb-1.5 block font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
+          <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
             Sending Domain
           </label>
           <input
@@ -112,54 +115,47 @@ export function DomainsView() {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="mail.yourdomain.com"
-            className="w-full rounded border border-white/[0.1] bg-[#06070a] px-3 py-2 font-mono text-sm text-white placeholder:text-slate-600 focus:border-emerald-400/50 focus:outline-none"
+            className="mv-input w-full px-3 py-2 font-mono text-sm"
           />
         </div>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex items-center justify-center gap-2 rounded border border-emerald-400/45 bg-emerald-500/15 px-4 py-2 font-mono text-xs font-medium tracking-wider text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
-        >
+        <button type="submit" disabled={submitting} className="rect-btn">
           <Plus className="h-3.5 w-3.5" />
-          {submitting ? "ADDING..." : "ADD DOMAIN"}
+          <span>{submitting ? "ADDING..." : "ADD DOMAIN"}</span>
         </button>
       </form>
 
       {error && (
-        <div className="rounded border border-red-400/35 bg-red-500/10 px-4 py-2.5 font-mono text-xs text-red-200">
+        <div className="border border-[#ce1f1a]/60 bg-[#ce1f1a]/15 px-4 py-2.5 font-mono text-xs text-[#ff9b93]">
           {error}
         </div>
       )}
 
       {loading ? (
-        <div className="rounded border border-white/[0.08] bg-[#0b0e14] p-8 text-center font-mono text-xs text-slate-500">
+        <div className="mv-plate p-8 text-center font-mono text-xs text-[rgba(238,227,209,0.5)]">
           LOADING DOMAINS...
         </div>
       ) : domains.length === 0 ? (
-        <div className="rounded border border-white/[0.08] bg-[#0b0e14] p-8 text-center font-mono text-xs text-slate-500">
+        <div className="mv-plate p-8 text-center font-mono text-xs text-[rgba(238,227,209,0.5)]">
           No sending domains registered yet. Add one above to inspect its DNS
           records.
         </div>
       ) : (
         <div className="space-y-4">
           {domains.map((domain) => (
-            <section
-              key={domain.id}
-              className="overflow-hidden rounded border border-white/[0.08] bg-[#0b0e14]"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] bg-[#080a0f] px-4 py-3">
+            <section key={domain.id} className="mv-plate overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(238,227,209,0.14)] bg-[#020202] px-4 py-3">
                 <div className="flex items-center gap-3">
-                  <Globe className="h-4 w-4 text-emerald-400" />
-                  <span className="font-mono text-sm font-medium text-white">
+                  <Globe className="h-4 w-4 text-[#f85e34]" />
+                  <span className="font-mono text-sm font-bold text-[#eee3d1]">
                     {domain.name}
                   </span>
                   <span
-                    className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.12em] ${
+                    className={`border px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] ${
                       domain.status === "verified"
-                        ? "border-emerald-400/40 bg-emerald-500/10 text-emerald-300 shadow-[0_0_12px_rgba(52,211,153,0.18)]"
+                        ? "border-[#4ade80]/40 bg-[#4ade80]/10 text-[#4ade80] shadow-[0_0_12px_rgba(74,222,128,0.18)]"
                         : domain.status === "failed"
-                          ? "border-red-400/40 bg-red-500/10 text-red-300"
-                          : "border-amber-400/40 bg-amber-500/10 text-amber-300"
+                          ? "border-[#ce1f1a]/55 bg-[#ce1f1a]/15 text-[#ff867c]"
+                          : "border-[#f8a351]/45 bg-[#f8a351]/10 text-[#f8a351]"
                     }`}
                   >
                     {domain.status}
@@ -169,7 +165,7 @@ export function DomainsView() {
                 <button
                   type="button"
                   onClick={() => handleDelete(domain.id)}
-                  className="inline-flex items-center gap-1.5 rounded border border-white/[0.09] px-2.5 py-1 font-mono text-[11px] text-slate-400 transition hover:border-red-400/40 hover:bg-red-500/10 hover:text-red-200"
+                  className="inline-flex items-center gap-1.5 border border-[rgba(238,227,209,0.18)] px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[rgba(238,227,209,0.68)] transition hover:border-[#ce1f1a]/70 hover:bg-[#ce1f1a]/15 hover:text-[#ff867c]"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   DELETE
@@ -180,34 +176,34 @@ export function DomainsView() {
                 {domain.records.map((rec, idx) => (
                   <div
                     key={`${domain.id}-${rec.record}-${idx}`}
-                    className="rounded border border-white/[0.07] bg-[#06070a] p-3.5"
+                    className="border border-[rgba(238,227,209,0.14)] bg-[#020202] p-3.5"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[11px] font-semibold tracking-[0.14em] text-emerald-300">
+                      <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#f85e34]">
                         {rec.record} · {rec.type}
                       </span>
                       {rec.informational && (
-                        <span className="rounded border border-white/[0.08] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-slate-400">
+                        <span className="border border-[rgba(238,227,209,0.16)] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#f8a351]">
                           INFO
                         </span>
                       )}
                     </div>
 
-                    <div className="mt-3 space-y-2 font-mono text-[11px]">
+                    <div className="mt-3 space-y-2.5 font-mono text-[11px]">
                       <div>
-                        <div className="text-[10px] uppercase text-slate-500">
+                        <div className="text-[9.5px] uppercase text-[rgba(238,227,209,0.45)]">
                           Host / Name
                         </div>
-                        <div className="mt-0.5 flex items-center justify-between gap-2 text-slate-200">
+                        <div className="mt-0.5 flex items-center justify-between gap-2 text-[#eee3d1]">
                           <span className="truncate">{rec.name}</span>
                           <button
                             type="button"
                             onClick={() => copyText(rec.name)}
-                            className="shrink-0 text-slate-500 hover:text-emerald-300"
+                            className="shrink-0 text-[rgba(238,227,209,0.5)] hover:text-[#f8a351]"
                             aria-label={`Copy ${rec.record} host`}
                           >
                             {copiedValue === rec.name ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-400" />
+                              <Check className="h-3.5 w-3.5 text-[#4ade80]" />
                             ) : (
                               <Copy className="h-3.5 w-3.5" />
                             )}
@@ -216,19 +212,19 @@ export function DomainsView() {
                       </div>
 
                       <div>
-                        <div className="text-[10px] uppercase text-slate-500">
+                        <div className="text-[9.5px] uppercase text-[rgba(238,227,209,0.45)]">
                           Value
                         </div>
-                        <div className="mt-0.5 flex items-start justify-between gap-2 text-slate-300">
+                        <div className="mt-0.5 flex items-start justify-between gap-2 text-[rgba(238,227,209,0.82)]">
                           <span className="break-all">{rec.value}</span>
                           <button
                             type="button"
                             onClick={() => copyText(rec.value)}
-                            className="shrink-0 text-slate-500 hover:text-emerald-300"
+                            className="shrink-0 text-[rgba(238,227,209,0.5)] hover:text-[#f8a351]"
                             aria-label={`Copy ${rec.record} value`}
                           >
                             {copiedValue === rec.value ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-400" />
+                              <Check className="h-3.5 w-3.5 text-[#4ade80]" />
                             ) : (
                               <Copy className="h-3.5 w-3.5" />
                             )}

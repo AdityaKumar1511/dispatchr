@@ -2,7 +2,6 @@
 
 import {
   AlertTriangle,
-  ArrowUpRight,
   CheckCircle2,
   Clock,
   Globe,
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ArrowUpRight } from "./arrow-icon";
 
 interface OverviewData {
   counts: {
@@ -76,7 +76,7 @@ export function OverviewView() {
 
   if (error) {
     return (
-      <div className="rounded border border-red-400/35 bg-red-500/10 p-4 font-mono text-xs text-red-200">
+      <div className="border border-[#ce1f1a]/60 bg-[#ce1f1a]/15 p-4 font-mono text-xs text-[#ff9b93]">
         Failed to load telemetry: {error}
       </div>
     );
@@ -100,109 +100,109 @@ export function OverviewView() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[rgba(238,227,209,0.16)] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-emerald-400">
+          <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#f85e34]">
             01 // SYSTEM TELEMETRY
           </div>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white">
-            Dispatch Overview
+          <h1 className="mt-1 font-display text-4xl font-bold uppercase tracking-[-0.02em] text-[#eee3d1] sm:text-5xl">
+            Dispatch{" "}
+            <em className="font-serif font-normal italic lowercase text-[#f8a351]">
+              overview
+            </em>
           </h1>
         </div>
-        <Link
-          href="/emails"
-          className="inline-flex items-center gap-1.5 self-start rounded border border-emerald-400/35 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs text-emerald-200 transition hover:bg-emerald-500/20"
-        >
-          OPEN LIVE STREAM
-          <ArrowUpRight className="h-3.5 w-3.5" />
+        <Link href="/emails" className="rect-btn self-start">
+          <span>OPEN LIVE STREAM</span>
+          <ArrowUpRight size={13} />
         </Link>
       </div>
 
-      {/* Primary KPI cards */}
+      {/* Primary KPI plates */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded border border-white/[0.08] bg-[#0b0e14] p-4">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
+        <div className="mv-plate p-5 transition-colors hover:border-[#4ade80]/45">
+          <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
             <span>Sent / Delivered</span>
-            <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <CheckCircle2 className="h-4 w-4 text-[#4ade80]" />
           </div>
-          <div className="mt-3 font-mono text-3xl font-semibold text-emerald-300">
+          <div className="mt-3 font-display text-4xl font-bold tracking-tight text-[#4ade80]">
             {sentTotal.toLocaleString()}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-500">
+          <div className="mt-1.5 font-mono text-[10px] text-[rgba(238,227,209,0.52)]">
             {counts.total > 0
-              ? `${Math.round((sentTotal / counts.total) * 100)}% of ${counts.total} dispatches`
-              : "Awaiting first dispatch"}
+              ? `${Math.round((sentTotal / counts.total) * 100)}% OF ${counts.total} DISPATCHES`
+              : "AWAITING FIRST DISPATCH"}
           </div>
         </div>
 
-        <div className="rounded border border-white/[0.08] bg-[#0b0e14] p-4">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
+        <div className="mv-plate p-5 transition-colors hover:border-[#ce1f1a]/60">
+          <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
             <span>Failed / Bounced</span>
-            <AlertTriangle className="h-4 w-4 text-red-400" />
+            <AlertTriangle className="h-4 w-4 text-[#f85e34]" />
           </div>
-          <div className="mt-3 font-mono text-3xl font-semibold text-red-300">
+          <div className="mt-3 font-display text-4xl font-bold tracking-tight text-[#f85e34]">
             {failedTotal.toLocaleString()}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-500">
-            Retried 5x with exponential backoff
+          <div className="mt-1.5 font-mono text-[10px] text-[rgba(238,227,209,0.52)]">
+            RETRIED 5X WITH EXPONENTIAL BACKOFF
           </div>
         </div>
 
-        <div className="rounded border border-white/[0.08] bg-[#0b0e14] p-4">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
+        <div className="mv-plate p-5 transition-colors hover:border-[#eee3d1]/40">
+          <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
             <span>Suppressed</span>
-            <ShieldBan className="h-4 w-4 text-violet-400" />
+            <ShieldBan className="h-4 w-4 text-[#eee3d1]" />
           </div>
-          <div className="mt-3 font-mono text-3xl font-semibold text-violet-300">
+          <div className="mt-3 font-display text-4xl font-bold tracking-tight text-[#eee3d1]">
             {counts.suppressed.toLocaleString()}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-500">
-            Blocked before provider handoff
+          <div className="mt-1.5 font-mono text-[10px] text-[rgba(238,227,209,0.52)]">
+            BLOCKED BEFORE PROVIDER HANDOFF
           </div>
         </div>
 
-        <div className="rounded border border-white/[0.08] bg-[#0b0e14] p-4">
-          <div className="flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.12em] text-slate-400">
+        <div className="mv-plate p-5 transition-colors hover:border-[#f8a351]/50">
+          <div className="flex items-center justify-between font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
             <span>Queued</span>
-            <Clock className="h-4 w-4 text-amber-400" />
+            <Clock className="h-4 w-4 text-[#f8a351]" />
           </div>
-          <div className="mt-3 font-mono text-3xl font-semibold text-amber-300">
+          <div className="mt-3 font-display text-4xl font-bold tracking-tight text-[#f8a351]">
             {counts.queued.toLocaleString()}
           </div>
-          <div className="mt-1 font-mono text-[11px] text-slate-500">
-            Pending worker pickup on send-email
+          <div className="mt-1.5 font-mono text-[10px] text-[rgba(238,227,209,0.52)]">
+            PENDING WORKER PICKUP ON SEND-EMAIL
           </div>
         </div>
       </div>
 
       {/* 7-day volume chart */}
-      <section className="rounded border border-white/[0.08] bg-[#0b0e14] p-5">
-        <div className="mb-5 flex flex-col gap-3 border-b border-white/[0.06] pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="mv-plate p-5">
+        <div className="mb-5 flex flex-col gap-3 border-b border-[rgba(238,227,209,0.14)] pb-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="font-mono text-xs uppercase tracking-[0.14em] text-slate-200">
+            <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#eee3d1]">
               7-Day Throughput Telemetry (UTC)
             </h2>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-[rgba(238,227,209,0.6)]">
               {hoveredDay
-                ? `${hoveredDay.label} (${hoveredDay.date}): ${hoveredDay.total} total · ${hoveredDay.sent} sent · ${hoveredDay.failed} failed · ${hoveredDay.suppressed} suppressed`
-                : "Hover any day column to inspect status breakdown."}
+                ? `${hoveredDay.label} (${hoveredDay.date}) — ${hoveredDay.total} total · ${hoveredDay.sent} sent · ${hoveredDay.failed} failed · ${hoveredDay.suppressed} suppressed`
+                : "Hover any column to inspect the daily dispatch breakdown."}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-4 font-mono text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-4 font-mono text-[10px] font-bold uppercase tracking-[0.12em] text-[rgba(238,227,209,0.72)]">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-xs bg-emerald-400" />
+              <span className="h-2.5 w-2.5 bg-[#4ade80]" />
               Sent
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-xs bg-red-400" />
+              <span className="h-2.5 w-2.5 bg-[#f85e34]" />
               Failed
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-xs bg-violet-400" />
+              <span className="h-2.5 w-2.5 bg-[#eee3d1]" />
               Suppressed
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-xs bg-amber-400" />
+              <span className="h-2.5 w-2.5 bg-[#f8a351]" />
               Queued
             </span>
           </div>
@@ -210,8 +210,8 @@ export function OverviewView() {
 
         <div className="grid h-56 grid-cols-7 items-end gap-3 pt-4">
           {series.length === 0 ? (
-            <div className="col-span-7 flex h-full items-center justify-center font-mono text-xs text-slate-500">
-              Loading 7-day telemetry...
+            <div className="col-span-7 flex h-full items-center justify-center font-mono text-xs text-[rgba(238,227,209,0.45)]">
+              LOADING 7-DAY TELEMETRY...
             </div>
           ) : (
             series.map((day, idx) => {
@@ -234,47 +234,47 @@ export function OverviewView() {
                   onMouseLeave={() => setHoveredIdx(null)}
                   className="group flex h-full flex-col items-center justify-end gap-2"
                 >
-                  <span className="font-mono text-[11px] text-slate-400 group-hover:text-white">
+                  <span className="font-mono text-[10.5px] font-bold text-[rgba(238,227,209,0.58)] group-hover:text-[#eee3d1]">
                     {day.total}
                   </span>
-                  <div className="relative flex h-40 w-full max-w-[52px] items-end rounded border border-white/[0.06] bg-[#06070a] p-1 transition group-hover:border-emerald-400/40">
+                  <div className="relative flex h-40 w-full max-w-[54px] items-end border border-[rgba(238,227,209,0.14)] bg-[#020202] p-1 transition group-hover:border-[#f85e34]">
                     <div
                       style={{ height: `${totalPct}%` }}
-                      className="flex w-full flex-col-reverse overflow-hidden rounded-xs transition-all duration-500"
+                      className="flex w-full flex-col-reverse overflow-hidden transition-all duration-500"
                     >
                       {day.total === 0 ? (
-                        <div className="h-full w-full bg-white/[0.04]" />
+                        <div className="h-full w-full bg-[rgba(238,227,209,0.06)]" />
                       ) : (
                         <>
                           {sentPct > 0 && (
                             <div
                               style={{ height: `${sentPct}%` }}
-                              className="w-full bg-emerald-400/85"
+                              className="w-full bg-[#4ade80]"
                             />
                           )}
                           {queuedPct > 0 && (
                             <div
                               style={{ height: `${queuedPct}%` }}
-                              className="w-full bg-amber-400/85"
+                              className="w-full bg-[#f8a351]"
                             />
                           )}
                           {supPct > 0 && (
                             <div
                               style={{ height: `${supPct}%` }}
-                              className="w-full bg-violet-400/85"
+                              className="w-full bg-[#eee3d1]"
                             />
                           )}
                           {failedPct > 0 && (
                             <div
                               style={{ height: `${failedPct}%` }}
-                              className="w-full bg-red-400/85"
+                              className="w-full bg-[#f85e34]"
                             />
                           )}
                         </>
                       )}
                     </div>
                   </div>
-                  <span className="font-mono text-[10px] tracking-wider text-slate-500 group-hover:text-slate-200">
+                  <span className="font-mono text-[9.5px] font-bold uppercase tracking-wider text-[rgba(238,227,209,0.52)] group-hover:text-[#f8a351]">
                     {day.label}
                   </span>
                 </div>
@@ -288,54 +288,54 @@ export function OverviewView() {
       <div className="grid gap-3 md:grid-cols-3">
         <Link
           href="/domains"
-          className="group rounded border border-white/[0.08] bg-[#0b0e14] p-4 transition hover:border-emerald-400/35"
+          className="mv-plate group p-5 transition hover:border-[#f85e34]"
         >
-          <div className="flex items-center justify-between font-mono text-xs text-slate-300">
-            <span className="flex items-center gap-2">
-              <Globe className="h-4 w-4 text-emerald-400" />
+          <div className="flex items-center justify-between font-mono text-xs text-[#eee3d1]">
+            <span className="flex items-center gap-2 uppercase tracking-[0.12em]">
+              <Globe className="h-4 w-4 text-[#f85e34]" />
               Sending Domains
             </span>
-            <span className="font-mono text-lg font-semibold text-white">
+            <span className="font-display text-2xl font-bold text-[#eee3d1]">
               {data?.resources.domains ?? 0}
             </span>
           </div>
-          <p className="mt-2 text-xs text-slate-500 group-hover:text-slate-400">
-            Configure domains & inspect DKIM / SPF / DMARC records.
+          <p className="mt-2 text-xs text-[rgba(238,227,209,0.58)] group-hover:text-[rgba(238,227,209,0.82)]">
+            Register domains and inspect DKIM / SPF / DMARC cards.
           </p>
         </Link>
 
         <Link
           href="/api-keys"
-          className="group rounded border border-white/[0.08] bg-[#0b0e14] p-4 transition hover:border-emerald-400/35"
+          className="mv-plate group p-5 transition hover:border-[#f85e34]"
         >
-          <div className="flex items-center justify-between font-mono text-xs text-slate-300">
-            <span className="flex items-center gap-2">
-              <KeyRound className="h-4 w-4 text-emerald-400" />
+          <div className="flex items-center justify-between font-mono text-xs text-[#eee3d1]">
+            <span className="flex items-center gap-2 uppercase tracking-[0.12em]">
+              <KeyRound className="h-4 w-4 text-[#f85e34]" />
               Active API Keys
             </span>
-            <span className="font-mono text-lg font-semibold text-white">
+            <span className="font-display text-2xl font-bold text-[#eee3d1]">
               {data?.resources.apiKeys ?? 0}
             </span>
           </div>
-          <p className="mt-2 text-xs text-slate-500 group-hover:text-slate-400">
+          <p className="mt-2 text-xs text-[rgba(238,227,209,0.58)] group-hover:text-[rgba(238,227,209,0.82)]">
             Mint scoped sending or full-access re_ tokens.
           </p>
         </Link>
 
         <Link
           href="/suppressions"
-          className="group rounded border border-white/[0.08] bg-[#0b0e14] p-4 transition hover:border-emerald-400/35"
+          className="mv-plate group p-5 transition hover:border-[#f85e34]"
         >
-          <div className="flex items-center justify-between font-mono text-xs text-slate-300">
-            <span className="flex items-center gap-2">
-              <Mail className="h-4 w-4 text-emerald-400" />
+          <div className="flex items-center justify-between font-mono text-xs text-[#eee3d1]">
+            <span className="flex items-center gap-2 uppercase tracking-[0.12em]">
+              <Mail className="h-4 w-4 text-[#f85e34]" />
               Suppression List
             </span>
-            <span className="font-mono text-lg font-semibold text-white">
+            <span className="font-display text-2xl font-bold text-[#eee3d1]">
               {data?.resources.suppressions ?? 0}
             </span>
           </div>
-          <p className="mt-2 text-xs text-slate-500 group-hover:text-slate-400">
+          <p className="mt-2 text-xs text-[rgba(238,227,209,0.58)] group-hover:text-[rgba(238,227,209,0.82)]">
             Manage bounced or manually blocked recipient addresses.
           </p>
         </Link>
