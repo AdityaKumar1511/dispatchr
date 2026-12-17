@@ -8,6 +8,13 @@
       "when": 1797417591437,
       "tag": "0000_gifted_brother_voodoo",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797480645694,
+      "tag": "0001_smart_ultimo",
+      "breakpoints": true
     }
   ]
 }

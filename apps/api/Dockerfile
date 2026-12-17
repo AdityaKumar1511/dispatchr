@@ -10,7 +10,7 @@ COPY packages/sdk/package.json packages/sdk/package.json
 COPY apps/api/package.json apps/api/package.json
 COPY apps/worker/package.json apps/worker/package.json
 COPY apps/dashboard/package.json apps/dashboard/package.json
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --filter @dispatchr/api...
 
 FROM deps AS build
 COPY packages/db packages/db
@@ -20,20 +20,30 @@ RUN pnpm --filter @dispatchr/db build \
  && pnpm --filter @dispatchr/providers build \
  && pnpm --filter @dispatchr/api build
 
+FROM base AS prod-deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/db/package.json packages/db/package.json
+COPY packages/providers/package.json packages/providers/package.json
+COPY packages/sdk/package.json packages/sdk/package.json
+COPY apps/api/package.json apps/api/package.json
+COPY apps/worker/package.json apps/worker/package.json
+COPY apps/dashboard/package.json apps/dashboard/package.json
+RUN pnpm install --frozen-lockfile --prod --filter @dispatchr/api...
+
 FROM base AS runner
 ENV NODE_ENV=production
-COPY --from=build /app/node_modules ./node_modules
-COPY --from=build /app/package.json ./package.json
-COPY --from=build /app/packages/db/package.json ./packages/db/package.json
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=prod-deps /app/package.json ./package.json
+COPY --from=prod-deps /app/packages/db/package.json ./packages/db/package.json
+COPY --from=prod-deps /app/packages/db/node_modules ./packages/db/node_modules
 COPY --from=build /app/packages/db/dist ./packages/db/dist
 COPY --from=build /app/packages/db/drizzle ./packages/db/drizzle
-COPY --from=build /app/packages/db/node_modules ./packages/db/node_modules
-COPY --from=build /app/packages/providers/package.json ./packages/providers/package.json
+COPY --from=prod-deps /app/packages/providers/package.json ./packages/providers/package.json
+COPY --from=prod-deps /app/packages/providers/node_modules ./packages/providers/node_modules
 COPY --from=build /app/packages/providers/dist ./packages/providers/dist
-COPY --from=build /app/packages/providers/node_modules ./packages/providers/node_modules
-COPY --from=build /app/apps/api/package.json ./apps/api/package.json
+COPY --from=prod-deps /app/apps/api/package.json ./apps/api/package.json
+COPY --from=prod-deps /app/apps/api/node_modules ./apps/api/node_modules
 COPY --from=build /app/apps/api/dist ./apps/api/dist
-COPY --from=build /app/apps/api/node_modules ./apps/api/node_modules
 
 EXPOSE 3001
 CMD ["node", "apps/api/dist/index.js"]
