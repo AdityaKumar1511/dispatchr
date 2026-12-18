@@ -1,15 +1,10 @@
-"use client";
+﻿"use client";
 
-import {
-  Check,
-  Copy,
-  KeyRound,
-  Plus,
-  ShieldAlert,
-  Trash2,
-  X,
-} from "lucide-react";
+import { KeyRound, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { CopyButton } from "./copy-button";
+import { Modal } from "./modal";
+import { RelativeTime } from "./relative-time";
 
 interface ApiKeyRow {
   id: string;
@@ -32,6 +27,7 @@ export function ApiKeysView() {
   const [domains, setDomains] = useState<DomainOption[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [permission, setPermission] = useState<"full" | "sending">("full");
   const [domainId, setDomainId] = useState("");
@@ -42,7 +38,6 @@ export function ApiKeysView() {
     name: string;
     token: string;
   } | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const loadKeys = useCallback(async () => {
     const res = await fetch("/api/dashboard/api-keys", { cache: "no-store" });
@@ -85,11 +80,11 @@ export function ApiKeysView() {
         return;
       }
 
+      setOpen(false);
       setRevealedToken({
         name: json.name || name.trim(),
         token: json.token,
       });
-      setCopied(false);
       setName("");
       setPermission("full");
       setDomainId("");
@@ -108,234 +103,171 @@ export function ApiKeysView() {
     }
   }
 
-  async function handleCopyToken() {
-    if (!revealedToken) return;
-    await navigator.clipboard.writeText(revealedToken.token);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  }
-
   return (
-    <div className="space-y-6">
-      <div className="border-b border-[rgba(238,227,209,0.16)] pb-5">
-        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#f85e34]">
-          04 // ACCESS TOKENS
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">API keys</h1>
+          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+            Create and manage API keys for authenticating requests.
+          </p>
         </div>
-        <h1 className="mt-1 font-display text-4xl font-bold uppercase tracking-[-0.02em] text-[#eee3d1] sm:text-5xl">
-          API{" "}
-          <em className="font-serif font-normal italic lowercase text-[#f8a351]">
-            keys
-          </em>
-        </h1>
-        <p className="mt-2 text-sm text-[rgba(238,227,209,0.68)]">
-          Tokens are shown once on creation and persisted solely as SHA-256
-          hashes.
-        </p>
+        <button type="button" onClick={() => { setError(null); setOpen(true); }} className="ui-btn-primary">
+          <Plus className="h-3.5 w-3.5" />
+          Create API key
+        </button>
       </div>
 
-      {/* Create key form */}
-      <form
-        onSubmit={handleCreate}
-        className="mv-plate grid gap-3 p-4 md:grid-cols-4 md:items-end"
-      >
-        <div>
-          <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
-            Key Name
-          </label>
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Production App"
-            className="mv-input w-full px-3 py-2 text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
-            Permission
-          </label>
-          <select
-            value={permission}
-            onChange={(e) =>
-              setPermission(e.target.value as "full" | "sending")
-            }
-            className="mv-input w-full px-3 py-2 font-mono text-xs"
-          >
-            <option value="full">FULL ACCESS</option>
-            <option value="sending">SENDING ONLY</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
-            Domain Scope
-          </label>
-          <select
-            value={domainId}
-            onChange={(e) => setDomainId(e.target.value)}
-            className="mv-input w-full px-3 py-2 font-mono text-xs"
-          >
-            <option value="">All workspace domains</option>
-            {domains.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <button type="submit" disabled={creating} className="rect-btn">
-          <Plus className="h-3.5 w-3.5" />
-          <span>{creating ? "MINTING..." : "CREATE KEY"}</span>
-        </button>
-      </form>
-
-      {error && (
-        <div className="border border-[#ce1f1a]/60 bg-[#ce1f1a]/15 px-4 py-2.5 font-mono text-xs text-[#ff9b93]">
-          {error}
-        </div>
-      )}
-
-      {/* Keys table */}
-      <div className="mv-plate overflow-hidden">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead>
-            <tr className="border-b border-[rgba(238,227,209,0.14)] bg-[#020202] font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.52)]">
-              <th className="px-4 py-3">Name</th>
-              <th className="px-4 py-3">Prefix</th>
-              <th className="px-4 py-3">Permission</th>
-              <th className="px-4 py-3">Scope</th>
-              <th className="px-4 py-3">Last Used</th>
-              <th className="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[rgba(238,227,209,0.08)]">
-            {loading ? (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="px-4 py-10 text-center font-mono text-xs text-[rgba(238,227,209,0.48)]"
-                >
-                  LOADING KEYS...
-                </td>
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[860px] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
+                <th className="px-4 py-3 font-medium">Name</th>
+                <th className="px-4 py-3 font-medium">Token</th>
+                <th className="px-4 py-3 font-medium">Permission</th>
+                <th className="px-4 py-3 font-medium">Domain</th>
+                <th className="px-4 py-3 font-medium">Last used</th>
+                <th className="px-4 py-3 font-medium">Created</th>
+                <th className="px-4 py-3 font-medium text-right">Actions</th>
               </tr>
-            ) : keys.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={6}
-                  className="px-4 py-10 text-center font-mono text-xs text-[rgba(238,227,209,0.48)]"
-                >
-                  No API keys yet. Create one above to authenticate SDK or curl
-                  requests.
-                </td>
-              </tr>
-            ) : (
-              keys.map((k) => (
-                <tr key={k.id} className="hover:bg-[rgba(238,227,209,0.03)]">
-                  <td className="px-4 py-3 font-medium text-[#eee3d1]">
-                    <span className="inline-flex items-center gap-2">
-                      <KeyRound className="h-3.5 w-3.5 text-[#f85e34]" />
-                      {k.name}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[#f8a351]">
-                    {k.prefix}...
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[10.5px] font-bold uppercase text-[#eee3d1]">
-                    {k.permission}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[rgba(238,227,209,0.62)]">
-                    {k.domainName ?? "all domains"}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[rgba(238,227,209,0.58)]">
-                    {k.lastUsedAt
-                      ? new Date(k.lastUsedAt).toLocaleString()
-                      : "never"}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(k.id)}
-                      className="inline-flex items-center gap-1 border border-[rgba(238,227,209,0.18)] px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[rgba(238,227,209,0.68)] transition hover:border-[#ce1f1a]/70 hover:bg-[#ce1f1a]/15 hover:text-[#ff867c]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      REVOKE
-                    </button>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-16 text-center text-[13px] text-[var(--text-muted)]">Loading API keys...</td>
+                </tr>
+              ) : keys.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-16 text-center">
+                    <div className="mx-auto max-w-sm">
+                      <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--panel)]">
+                        <KeyRound className="h-4 w-4 text-[var(--text-muted)]" />
+                      </div>
+                      <p className="text-[13px] font-medium text-[var(--text)]">No API keys</p>
+                      <p className="mt-1 text-[13px] text-[var(--text-muted)]">Create an API key to authenticate requests.</p>
+                      <button type="button" onClick={() => { setError(null); setOpen(true); }} className="ui-btn-primary mt-4">
+                        <Plus className="h-3.5 w-3.5" />
+                        Create API key
+                      </button>
+                    </div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                keys.map((k) => (
+                  <tr key={k.id} className="border-b border-[var(--border)] last:border-b-0 transition-colors hover:bg-[var(--panel)]">
+                    <td className="px-4 py-3 text-[13px] font-medium text-[var(--text)]">{k.name}</td>
+                    <td className="px-4 py-3 font-mono text-[12px] text-[var(--text-muted)]">{k.prefix}...</td>
+                    <td className="px-4 py-3 text-[13px] text-[var(--text-muted)]">
+                      {k.permission === "full" ? "Full access" : "Sending access"}
+                    </td>
+                    <td className="px-4 py-3 text-[13px] text-[var(--text-muted)]">{k.domainName ?? "All domains"}</td>
+                    <td className="px-4 py-3">
+                      {k.lastUsedAt ? <RelativeTime value={k.lastUsedAt} /> : <span className="text-[13px] text-[var(--text-muted)]">Never</span>}
+                    </td>
+                    <td className="px-4 py-3"><RelativeTime value={k.createdAt} /></td>
+                    <td className="px-4 py-3 text-right">
+                      <button type="button" onClick={() => handleDelete(k.id)} className="ui-btn-danger">
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Revoke
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      {/* One-time token modal */}
-      {revealedToken && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-lg border border-[#f85e34]/60 bg-[#0c0c0e] shadow-[0_30px_90px_rgba(0,0,0,0.9)]">
-            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.16)] bg-[#020202] px-5 py-3.5">
-              <div className="flex items-center gap-2 font-mono text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#f85e34]">
-                <ShieldAlert className="h-4 w-4" />
-                ONE-TIME API KEY REVEAL
-              </div>
-              <button
-                type="button"
-                onClick={() => setRevealedToken(null)}
-                className="text-[rgba(238,227,209,0.6)] hover:text-[#eee3d1]"
-                aria-label="Close modal"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-4 p-5">
-              <p className="text-sm text-[rgba(238,227,209,0.82)]">
-                Copy the key for{" "}
-                <span className="font-medium text-[#eee3d1]">
-                  {revealedToken.name}
-                </span>{" "}
-                now. Dispatchr stores only its SHA-256 hash and cannot display
-                this token again.
-              </p>
-
-              <div className="flex items-center justify-between gap-3 border border-[#f8a351]/45 bg-[#020202] p-3 font-mono text-xs text-[#f8a351]">
-                <span className="select-all break-all">
-                  {revealedToken.token}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleCopyToken}
-                  className="rect-btn h-8 shrink-0 px-3"
-                >
-                  {copied ? (
-                    <>
-                      <Check className="h-3.5 w-3.5" />
-                      COPIED
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      COPY
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setRevealedToken(null)}
-                  className="rect-btn rect-btn--cream"
-                >
-                  I HAVE SAVED THIS KEY
-                </button>
-              </div>
-            </div>
+      <Modal
+        open={open}
+        onClose={() => { if (!creating) { setOpen(false); setError(null); } }}
+        title="Create API key"
+        description="API keys authenticate requests to the Dispatchr API."
+        footer={
+          <>
+            <button type="button" onClick={() => { setOpen(false); setError(null); }} className="ui-btn-secondary" disabled={creating}>Cancel</button>
+            <button type="submit" form="create-key-form" className="ui-btn-primary" disabled={creating}>
+              {creating ? "Creating..." : "Create"}
+            </button>
+          </>
+        }
+      >
+        <form id="create-key-form" onSubmit={handleCreate} className="space-y-4">
+          <div>
+            <label htmlFor="key-name" className="ui-label">Name</label>
+            <input
+              id="key-name"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Production"
+              className="ui-input"
+              autoFocus
+            />
           </div>
-        </div>
-      )}
+          <div>
+            <label htmlFor="key-permission" className="ui-label">Permission</label>
+            <select
+              id="key-permission"
+              value={permission}
+              onChange={(e) => setPermission(e.target.value as "full" | "sending")}
+              className="ui-input"
+            >
+              <option value="full">Full access</option>
+              <option value="sending">Sending access</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="key-domain" className="ui-label">Domain</label>
+            <select
+              id="key-domain"
+              value={domainId}
+              onChange={(e) => setDomainId(e.target.value)}
+              className="ui-input"
+            >
+              <option value="">All domains</option>
+              {domains.map((d) => (
+                <option key={d.id} value={d.id}>{d.name}</option>
+              ))}
+            </select>
+          </div>
+          {error ? (
+            <div className="rounded-md border border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.08)] px-3 py-2 text-[13px] text-[#f0a0a0]">
+              {error}
+            </div>
+          ) : null}
+        </form>
+      </Modal>
+
+      <Modal
+        open={!!revealedToken}
+        onClose={() => setRevealedToken(null)}
+        title="API key created"
+        description="Copy your API key now. You won't be able to see it again."
+        footer={
+          <button type="button" onClick={() => setRevealedToken(null)} className="ui-btn-primary">Done</button>
+        }
+      >
+        {revealedToken ? (
+          <div className="space-y-4">
+            <div>
+              <div className="ui-label">API key</div>
+              <div className="flex items-center gap-2 rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-3 py-2">
+                <code className="min-w-0 flex-1 break-all font-mono text-[12px] text-[var(--text)]">
+                  {revealedToken.token}
+                </code>
+                <CopyButton value={revealedToken.token} label="Copy API key" />
+              </div>
+            </div>
+            <p className="text-[12px] text-[var(--text-muted)]">
+              Store this key securely. For security reasons, it cannot be shown again.
+            </p>
+          </div>
+        ) : null}
+      </Modal>
     </div>
   );
 }

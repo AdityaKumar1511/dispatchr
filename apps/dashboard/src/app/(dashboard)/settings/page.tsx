@@ -1,7 +1,15 @@
-import { Server, Settings2, Terminal } from "lucide-react";
-import { requireDashboardContext } from "@/lib/session";
+﻿import { requireDashboardContext } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
+
+function Row({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-4 border-b border-[var(--border)] py-3 last:border-b-0">
+      <dt className="text-[13px] text-[var(--text-muted)]">{label}</dt>
+      <dd className={`text-right text-[13px] text-[var(--text)] ${mono ? "font-mono text-[12px]" : ""}`}>{value}</dd>
+    </div>
+  );
+}
 
 export default async function SettingsPage() {
   const ctx = await requireDashboardContext();
@@ -14,95 +22,52 @@ export default async function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-[rgba(238,227,209,0.16)] pb-5">
-        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#f85e34]">
-          06 // RUNTIME CONFIGURATION
-        </div>
-        <h1 className="mt-1 font-display text-4xl font-bold uppercase tracking-[-0.02em] text-[#eee3d1] sm:text-5xl">
-          System{" "}
-          <em className="font-serif font-normal italic lowercase text-[#f8a351]">
-            settings
-          </em>
-        </h1>
-        <p className="mt-2 text-sm text-[rgba(238,227,209,0.68)]">
-          Read-only environment dossier for this self-hosted Dispatchr node.
+      <div>
+        <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">Settings</h1>
+        <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+          Runtime configuration for this Dispatchr workspace.
         </p>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="mv-plate p-5">
-          <div className="flex items-center gap-2 border-b border-[rgba(238,227,209,0.14)] pb-3 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#f85e34]">
-            <Server className="h-4 w-4" />
-            Transport & API
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+          <div className="border-b border-[var(--border)] px-4 py-3">
+            <h2 className="text-[13px] font-medium text-[var(--text)]">Transport</h2>
+            <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">How this instance delivers email.</p>
           </div>
-
-          <dl className="mt-4 space-y-3 font-mono text-xs">
-            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
-              <dt className="text-[rgba(238,227,209,0.55)]">PROVIDER MODE</dt>
-              <dd className="border border-[#f85e34]/45 bg-[#f85e34]/12 px-2.5 py-0.5 font-bold uppercase text-[#f85e34]">
-                {provider}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
-              <dt className="text-[rgba(238,227,209,0.55)]">API BASE URL</dt>
-              <dd className="text-[#eee3d1]">{apiBaseUrl}</dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
-              <dt className="text-[rgba(238,227,209,0.55)]">
-                {provider === "smtp" ? "SMTP TARGET" : "AWS REGION"}
-              </dt>
-              <dd className="text-[#eee3d1]">
-                {provider === "smtp" ? `${smtpHost}:${smtpPort}` : awsRegion}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-[rgba(238,227,209,0.55)]">
-                ALLOW_UNVERIFIED_DOMAINS
-              </dt>
-              <dd
-                className={
-                  allowUnverified ? "text-[#f8a351]" : "text-[#4ade80]"
-                }
-              >
-                {allowUnverified ? "true (dev)" : "false (strict)"}
-              </dd>
-            </div>
+          <dl className="px-4">
+            <Row label="Provider" value={provider} mono />
+            <Row label="API base URL" value={apiBaseUrl} mono />
+            <Row
+              label={provider === "smtp" ? "SMTP target" : "AWS region"}
+              value={provider === "smtp" ? `${smtpHost}:${smtpPort}` : awsRegion}
+              mono
+            />
+            <Row label="Allow unverified domains" value={allowUnverified ? "true" : "false"} mono />
           </dl>
         </section>
 
-        <section className="mv-plate p-5">
-          <div className="flex items-center gap-2 border-b border-[rgba(238,227,209,0.14)] pb-3 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#f85e34]">
-            <Settings2 className="h-4 w-4" />
-            Workspace Dossier
+        <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+          <div className="border-b border-[var(--border)] px-4 py-3">
+            <h2 className="text-[13px] font-medium text-[var(--text)]">Workspace</h2>
+            <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">Current workspace and operator.</p>
           </div>
-
-          <dl className="mt-4 space-y-3 font-mono text-xs">
-            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
-              <dt className="text-[rgba(238,227,209,0.55)]">TEAM NAME</dt>
-              <dd className="text-[#eee3d1]">{ctx.team.name}</dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
-              <dt className="text-[rgba(238,227,209,0.55)]">TEAM SLUG</dt>
-              <dd className="text-[#f8a351]">{ctx.team.slug}</dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-[rgba(238,227,209,0.1)] pb-2.5">
-              <dt className="text-[rgba(238,227,209,0.55)]">TEAM ID</dt>
-              <dd className="text-[rgba(238,227,209,0.78)]">{ctx.team.id}</dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-[rgba(238,227,209,0.55)]">OPERATOR</dt>
-              <dd className="text-[#eee3d1]">{ctx.user.email}</dd>
-            </div>
+          <dl className="px-4">
+            <Row label="Team name" value={ctx.team.name} />
+            <Row label="Team slug" value={ctx.team.slug} mono />
+            <Row label="Team ID" value={ctx.team.id} mono />
+            <Row label="Operator" value={ctx.user.email} mono />
           </dl>
         </section>
       </div>
 
-      <section className="mv-plate p-5">
-        <div className="flex items-center gap-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-[#eee3d1]">
-          <Terminal className="h-4 w-4 text-[#f85e34]" />
-          Quick SDK Snippet
+      <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+        <div className="border-b border-[var(--border)] px-4 py-3">
+          <h2 className="text-[13px] font-medium text-[var(--text)]">API example</h2>
+          <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">Send an email using the SDK.</p>
         </div>
-        <pre className="mt-3 overflow-x-auto border border-[rgba(238,227,209,0.16)] bg-[#020202] p-4 font-mono text-xs text-[#f8a351]">
+        <div className="p-4">
+          <pre className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-4 font-mono text-[12px] leading-relaxed text-[var(--text-muted)]">
 {`import { Dispatchr } from "@dispatchr/sdk";
 
 const dispatchr = new Dispatchr(process.env.DISPATCHR_API_KEY!, {
@@ -115,7 +80,8 @@ await dispatchr.emails.send({
   subject: "Hello from Dispatchr",
   html: "<p>Delivered via self-hosted queue.</p>",
 });`}
-        </pre>
+          </pre>
+        </div>
       </section>
     </div>
   );

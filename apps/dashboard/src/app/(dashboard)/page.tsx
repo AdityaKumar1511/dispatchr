@@ -1,5 +1,5 @@
-import { OverviewView } from "@/components/overview-view";
+﻿import { redirect } from "next/navigation";
 
 export default function OverviewPage() {
-  return <OverviewView />;
+  redirect("/emails");
 }

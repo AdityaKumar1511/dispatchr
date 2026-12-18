@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 export type EmailStatusType =
   | "queued"
@@ -9,76 +9,41 @@ export type EmailStatusType =
   | "failed"
   | "suppressed";
 
-const STATUS_STYLES: Record<
-  EmailStatusType,
-  { badge: string; dot: string; label: string }
-> = {
-  queued: {
-    badge:
-      "border-[#f8a351]/40 bg-[#f8a351]/10 text-[#f8a351] shadow-[0_0_12px_rgba(248,163,81,0.2)]",
-    dot: "bg-[#f8a351] pulse-dot",
-    label: "QUEUED",
-  },
-  sent: {
-    badge:
-      "border-[#4ade80]/35 bg-[#4ade80]/10 text-[#4ade80] shadow-[0_0_14px_rgba(74,222,128,0.2)]",
-    dot: "bg-[#4ade80]",
-    label: "SENT",
-  },
-  delivered: {
-    badge:
-      "border-[#5cc2e6]/45 bg-[#5cc2e6]/12 text-[#5cc2e6] shadow-[0_0_14px_rgba(92,194,230,0.22)]",
-    dot: "bg-[#5cc2e6]",
-    label: "DELIVERED",
-  },
-  bounced: {
-    badge:
-      "border-[#f85e34]/45 bg-[#f85e34]/12 text-[#f85e34] shadow-[0_0_14px_rgba(248,94,52,0.22)]",
-    dot: "bg-[#f85e34]",
-    label: "BOUNCED",
-  },
-  complained: {
-    badge:
-      "border-[#bd6623]/50 bg-[#bd6623]/14 text-[#f8a351] shadow-[0_0_14px_rgba(189,102,35,0.22)]",
-    dot: "bg-[#bd6623]",
-    label: "COMPLAINED",
-  },
-  failed: {
-    badge:
-      "border-[#ce1f1a]/55 bg-[#ce1f1a]/14 text-[#ff867c] shadow-[0_0_16px_rgba(206,31,26,0.28)]",
-    dot: "bg-[#ce1f1a]",
-    label: "FAILED",
-  },
-  suppressed: {
-    badge:
-      "border-[#eee3d1]/30 bg-[#eee3d1]/[0.07] text-[#eee3d1] shadow-[0_0_12px_rgba(238,227,209,0.12)]",
-    dot: "bg-[#eee3d1]/80",
-    label: "SUPPRESSED",
-  },
+const STATUS_STYLES: Record<EmailStatusType, { dot: string; text: string; bg: string; border: string; label: string }> = {
+  queued:     { dot: "bg-[var(--warning)]", text: "text-[#e7bf74]", bg: "bg-[rgba(229,162,61,0.10)]", border: "border-[rgba(229,162,61,0.28)]", label: "Queued" },
+  sent:       { dot: "bg-[var(--success)]", text: "text-[#7dd9af]", bg: "bg-[rgba(70,196,138,0.10)]", border: "border-[rgba(70,196,138,0.28)]", label: "Sent" },
+  delivered:  { dot: "bg-[var(--success)]", text: "text-[#7dd9af]", bg: "bg-[rgba(70,196,138,0.10)]", border: "border-[rgba(70,196,138,0.28)]", label: "Delivered" },
+  bounced:    { dot: "bg-[var(--danger)]",  text: "text-[#f08a8a]", bg: "bg-[rgba(224,98,98,0.10)]",  border: "border-[rgba(224,98,98,0.28)]",  label: "Bounced" },
+  complained: { dot: "bg-[var(--danger)]",  text: "text-[#f08a8a]", bg: "bg-[rgba(224,98,98,0.10)]",  border: "border-[rgba(224,98,98,0.28)]",  label: "Complained" },
+  failed:     { dot: "bg-[var(--danger)]",  text: "text-[#f08a8a]", bg: "bg-[rgba(224,98,98,0.10)]",  border: "border-[rgba(224,98,98,0.28)]",  label: "Failed" },
+  suppressed: { dot: "bg-[#a0a0a0]",         text: "text-[#cfcfcf]", bg: "bg-[rgba(255,255,255,0.06)]", border: "border-[rgba(255,255,255,0.14)]", label: "Suppressed" },
 };
 
 export function StatusPill({ status }: { status: EmailStatusType | string }) {
-  const style =
-    STATUS_STYLES[status as EmailStatusType] ?? STATUS_STYLES.queued;
+  const style = STATUS_STYLES[(status as EmailStatusType)] ?? {
+    dot: "bg-[#888]",
+    text: "text-[#cfcfcf]",
+    bg: "bg-[rgba(255,255,255,0.06)]",
+    border: "border-[rgba(255,255,255,0.14)]",
+    label: String(status),
+  };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 border px-2 py-0.5 font-mono text-[9.5px] font-bold tracking-[0.14em] transition-all duration-300 ${style.badge}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium leading-5 transition-colors duration-200 ${style.bg} ${style.border} ${style.text}`}
     >
-      <span
-        className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${style.dot}`}
-      />
+      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
       {style.label}
     </span>
   );
 }
 
-export function LivePulseDot({ label = "LIVE" }: { label?: string }) {
+export function LiveDot({ label = "Live" }: { label?: string }) {
   return (
-    <span className="inline-flex items-center gap-2 border border-[#4ade80]/30 bg-[#4ade80]/[0.08] px-2.5 py-1 font-mono text-[9.5px] font-bold tracking-[0.14em] text-[#4ade80]">
+    <span className="inline-flex items-center gap-2 text-[12px] text-[var(--text-muted)]">
       <span className="relative flex h-2 w-2">
-        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4ade80] opacity-75" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#4ade80]" />
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--success)] opacity-60" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--success)]" />
       </span>
       {label}
     </span>

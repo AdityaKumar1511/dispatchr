@@ -1,7 +1,9 @@
-"use client";
+﻿"use client";
 
 import { Plus, ShieldBan, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Modal } from "./modal";
+import { RelativeTime } from "./relative-time";
 
 interface SuppressionRow {
   id: string;
@@ -13,6 +15,7 @@ interface SuppressionRow {
 export function SuppressionsView() {
   const [rows, setRows] = useState<SuppressionRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [open, setOpen] = useState(false);
   const [address, setAddress] = useState("");
   const [reason, setReason] = useState("manual");
   const [submitting, setSubmitting] = useState(false);
@@ -52,6 +55,8 @@ export function SuppressionsView() {
         return;
       }
       setAddress("");
+      setReason("manual");
+      setOpen(false);
       await loadSuppressions();
     } finally {
       setSubmitting(false);
@@ -69,128 +74,120 @@ export function SuppressionsView() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="border-b border-[rgba(238,227,209,0.16)] pb-5">
-        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#f85e34]">
-          05 // DELIVERY PROTECTION
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">Suppressions</h1>
+          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+            Prevent sending to specific addresses. Suppressed recipients are skipped before delivery.
+          </p>
         </div>
-        <h1 className="mt-1 font-display text-4xl font-bold uppercase tracking-[-0.02em] text-[#eee3d1] sm:text-5xl">
-          Suppression{" "}
-          <em className="font-serif font-normal italic lowercase text-[#f8a351]">
-            ledger
-          </em>
-        </h1>
-        <p className="mt-2 text-sm text-[rgba(238,227,209,0.68)]">
-          The worker checks this ledger before every send and marks matching
-          recipients as{" "}
-          <span className="font-mono text-xs text-[#f8a351]">suppressed</span>.
-        </p>
+        <button type="button" onClick={() => { setError(null); setOpen(true); }} className="ui-btn-primary">
+          <Plus className="h-3.5 w-3.5" />
+          Add suppression
+        </button>
       </div>
 
-      <form
-        onSubmit={handleAdd}
-        className="mv-plate grid gap-3 p-4 md:grid-cols-3 md:items-end"
-      >
-        <div>
-          <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
-            Recipient Address
-          </label>
-          <input
-            type="email"
-            required
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            placeholder="bounced@example.org"
-            className="mv-input w-full px-3 py-2 font-mono text-sm"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
-            Reason
-          </label>
-          <input
-            type="text"
-            required
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            placeholder="hard_bounce / complaint / manual"
-            className="mv-input w-full px-3 py-2 font-mono text-sm"
-          />
-        </div>
-
-        <button type="submit" disabled={submitting} className="rect-btn">
-          <Plus className="h-3.5 w-3.5" />
-          <span>{submitting ? "ADDING..." : "ADD SUPPRESSION"}</span>
-        </button>
-      </form>
-
-      {error && (
-        <div className="border border-[#ce1f1a]/60 bg-[#ce1f1a]/15 px-4 py-2.5 font-mono text-xs text-[#ff9b93]">
-          {error}
-        </div>
-      )}
-
-      <div className="mv-plate overflow-hidden">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead>
-            <tr className="border-b border-[rgba(238,227,209,0.14)] bg-[#020202] font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.52)]">
-              <th className="px-4 py-3">Address</th>
-              <th className="px-4 py-3">Reason</th>
-              <th className="px-4 py-3">Added</th>
-              <th className="px-4 py-3 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-[rgba(238,227,209,0.08)]">
-            {loading ? (
-              <tr>
-                <td
-                  colSpan={4}
-                  className="px-4 py-10 text-center font-mono text-xs text-[rgba(238,227,209,0.48)]"
-                >
-                  LOADING SUPPRESSIONS...
-                </td>
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[680px] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
+                <th className="px-4 py-3 font-medium">Address</th>
+                <th className="px-4 py-3 font-medium">Reason</th>
+                <th className="px-4 py-3 font-medium">Created</th>
+                <th className="px-4 py-3 font-medium text-right">Actions</th>
               </tr>
-            ) : rows.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={4}
-                  className="px-4 py-10 text-center font-mono text-xs text-[rgba(238,227,209,0.48)]"
-                >
-                  No suppressed addresses.
-                </td>
-              </tr>
-            ) : (
-              rows.map((row) => (
-                <tr key={row.id} className="hover:bg-[rgba(238,227,209,0.03)]">
-                  <td className="px-4 py-3 font-mono text-[#eee3d1]">
-                    <span className="inline-flex items-center gap-2">
-                      <ShieldBan className="h-3.5 w-3.5 text-[#f85e34]" />
-                      {row.address}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[#f8a351]">
-                    {row.reason}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[rgba(238,227,209,0.58)]">
-                    {new Date(row.createdAt).toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => handleRemove(row.address)}
-                      className="inline-flex items-center gap-1 border border-[rgba(238,227,209,0.18)] px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[rgba(238,227,209,0.68)] transition hover:border-[#ce1f1a]/70 hover:bg-[#ce1f1a]/15 hover:text-[#ff867c]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      REMOVE
-                    </button>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-16 text-center text-[13px] text-[var(--text-muted)]">Loading suppressions...</td>
+                </tr>
+              ) : rows.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="px-4 py-16 text-center">
+                    <div className="mx-auto max-w-sm">
+                      <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--panel)]">
+                        <ShieldBan className="h-4 w-4 text-[var(--text-muted)]" />
+                      </div>
+                      <p className="text-[13px] font-medium text-[var(--text)]">No suppressions</p>
+                      <p className="mt-1 text-[13px] text-[var(--text-muted)]">Add an address to block future deliveries to it.</p>
+                      <button type="button" onClick={() => { setError(null); setOpen(true); }} className="ui-btn-primary mt-4">
+                        <Plus className="h-3.5 w-3.5" />
+                        Add suppression
+                      </button>
+                    </div>
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                rows.map((row) => (
+                  <tr key={row.id} className="border-b border-[var(--border)] last:border-b-0 transition-colors hover:bg-[var(--panel)]">
+                    <td className="px-4 py-3 font-mono text-[12px] text-[var(--text)]">{row.address}</td>
+                    <td className="px-4 py-3 text-[13px] text-[var(--text-muted)]">{row.reason}</td>
+                    <td className="px-4 py-3"><RelativeTime value={row.createdAt} /></td>
+                    <td className="px-4 py-3 text-right">
+                      <button type="button" onClick={() => handleRemove(row.address)} className="ui-btn-danger">
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Remove
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
+
+      <Modal
+        open={open}
+        onClose={() => { if (!submitting) { setOpen(false); setError(null); } }}
+        title="Add suppression"
+        description="Block future sends to an email address."
+        footer={
+          <>
+            <button type="button" onClick={() => { setOpen(false); setError(null); }} className="ui-btn-secondary" disabled={submitting}>Cancel</button>
+            <button type="submit" form="add-suppression-form" className="ui-btn-primary" disabled={submitting}>
+              {submitting ? "Adding..." : "Add suppression"}
+            </button>
+          </>
+        }
+      >
+        <form id="add-suppression-form" onSubmit={handleAdd} className="space-y-4">
+          <div>
+            <label htmlFor="suppression-address" className="ui-label">Email address</label>
+            <input
+              id="suppression-address"
+              type="email"
+              required
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="bounced@example.com"
+              className="ui-input"
+              autoFocus
+            />
+          </div>
+          <div>
+            <label htmlFor="suppression-reason" className="ui-label">Reason</label>
+            <input
+              id="suppression-reason"
+              type="text"
+              required
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="manual"
+              className="ui-input"
+            />
+            <p className="mt-2 text-[12px] text-[var(--text-muted)]">Examples: manual, hard_bounce, complaint.</p>
+          </div>
+          {error ? (
+            <div className="rounded-md border border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.08)] px-3 py-2 text-[13px] text-[#f0a0a0]">
+              {error}
+            </div>
+          ) : null}
+        </form>
+      </Modal>
     </div>
   );
 }

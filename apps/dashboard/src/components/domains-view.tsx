@@ -1,8 +1,11 @@
-"use client";
+﻿"use client";
 
-import { Check, Copy, Globe, Plus, Trash2 } from "lucide-react";
+import { Globe, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { DnsRecordItem } from "@/lib/dns-records";
+import { CopyButton } from "./copy-button";
+import { Modal } from "./modal";
+import { RelativeTime } from "./relative-time";
 
 interface DomainItem {
   id: string;
@@ -14,6 +17,19 @@ interface DomainItem {
   records: DnsRecordItem[];
 }
 
+function DomainStatus({ status }: { status: DomainItem["status"] }) {
+  const styles = {
+    verified: "border-[rgba(70,196,138,0.28)] bg-[rgba(70,196,138,0.10)] text-[#7dd9af]",
+    pending: "border-[rgba(229,162,61,0.28)] bg-[rgba(229,162,61,0.10)] text-[#e7bf74]",
+    failed: "border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.10)] text-[#f08a8a]",
+  } as const;
+  return (
+    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize transition-colors duration-200 ${styles[status]}`}>
+      {status}
+    </span>
+  );
+}
+
 export function DomainsView() {
   const [domains, setDomains] = useState<DomainItem[]>([]);
   const [provider, setProvider] = useState("smtp");
@@ -21,7 +37,8 @@ export function DomainsView() {
   const [name, setName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [copiedValue, setCopiedValue] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const loadDomains = useCallback(async () => {
     const res = await fetch("/api/dashboard/domains", { cache: "no-store" });
@@ -56,6 +73,7 @@ export function DomainsView() {
         return;
       }
       setName("");
+      setOpen(false);
       await loadDomains();
     } finally {
       setSubmitting(false);
@@ -68,177 +86,191 @@ export function DomainsView() {
     });
     if (res.ok) {
       setDomains((prev) => prev.filter((d) => d.id !== id));
+      if (expandedId === id) setExpandedId(null);
     }
   }
 
-  async function copyText(val: string) {
-    await navigator.clipboard.writeText(val);
-    setCopiedValue(val);
-    setTimeout(() => setCopiedValue(null), 1600);
-  }
-
   return (
-    <div className="space-y-6">
-      <div className="border-b border-[rgba(238,227,209,0.16)] pb-5">
-        <div className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#f85e34]">
-          03 // SENDING IDENTITIES
+    <div className="space-y-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">Domains</h1>
+          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+            Add and verify domains to send emails. Provider: <span className="font-mono text-[12px] text-[var(--text)]">{provider}</span>
+          </p>
         </div>
-        <h1 className="mt-1 font-display text-4xl font-bold uppercase tracking-[-0.02em] text-[#eee3d1] sm:text-5xl">
-          Verified{" "}
-          <em className="font-serif font-normal italic lowercase text-[#f8a351]">
-            domains
-          </em>
-        </h1>
-        <p className="mt-2 text-sm text-[rgba(238,227,209,0.68)]">
-          Active provider:{" "}
-          <span className="font-mono text-xs font-bold text-[#f85e34]">
-            {provider.toUpperCase()}
-          </span>
-          {provider === "smtp"
-            ? " — domains are marked verified immediately; DKIM / SPF / DMARC cards stay visible for SES readiness."
-            : " — add the DKIM, SPF, and DMARC records below to verify sending."}
-        </p>
+        <button type="button" onClick={() => { setError(null); setOpen(true); }} className="ui-btn-primary">
+          <Plus className="h-3.5 w-3.5" />
+          Add domain
+        </button>
       </div>
 
-      {/* Add domain form */}
-      <form
-        onSubmit={handleAdd}
-        className="mv-plate flex flex-col gap-3 p-4 sm:flex-row sm:items-end"
+      <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] border-collapse text-left">
+            <thead>
+              <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
+                <th className="px-4 py-3 font-medium">Domain</th>
+                <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Region</th>
+                <th className="px-4 py-3 font-medium">Added</th>
+                <th className="px-4 py-3 font-medium text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-16 text-center text-[13px] text-[var(--text-muted)]">Loading domains...</td>
+                </tr>
+              ) : domains.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-16 text-center">
+                    <div className="mx-auto max-w-sm">
+                      <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--panel)]">
+                        <Globe className="h-4 w-4 text-[var(--text-muted)]" />
+                      </div>
+                      <p className="text-[13px] font-medium text-[var(--text)]">No domains</p>
+                      <p className="mt-1 text-[13px] text-[var(--text-muted)]">Add a domain to start sending emails.</p>
+                      <button type="button" onClick={() => { setError(null); setOpen(true); }} className="ui-btn-primary mt-4">
+                        <Plus className="h-3.5 w-3.5" />
+                        Add domain
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ) : (
+                domains.flatMap((domain) => {
+                  const expanded = expandedId === domain.id;
+                  const rows = [
+                    <tr
+                      key={domain.id}
+                      onClick={() => setExpandedId(expanded ? null : domain.id)}
+                      className="cursor-pointer border-b border-[var(--border)] transition-colors hover:bg-[var(--panel)]"
+                    >
+                      <td className="px-4 py-3 text-[13px] text-[var(--text)]">
+                        <div className="flex items-center gap-2.5">
+                          <Globe className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
+                          <span className="font-medium">{domain.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3"><DomainStatus status={domain.status} /></td>
+                      <td className="px-4 py-3 font-mono text-[12px] text-[var(--text-muted)]">{domain.region}</td>
+                      <td className="px-4 py-3"><RelativeTime value={domain.createdAt} /></td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          type="button"
+                          onClick={(e) => { e.stopPropagation(); handleDelete(domain.id); }}
+                          className="ui-btn-danger"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Delete
+                        </button>
+                      </td>
+                    </tr>,
+                  ];
+
+                  if (expanded) {
+                    rows.push(
+                      <tr key={`${domain.id}-records`} className="border-b border-[var(--border)] last:border-b-0">
+                        <td colSpan={5} className="bg-[var(--bg-subtle)] px-4 py-4">
+                          <div className="mb-3 flex items-center justify-between gap-3">
+                            <div>
+                              <p className="text-[13px] font-medium text-[var(--text)]">DNS records</p>
+                              <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
+                                {provider === "smtp"
+                                  ? "Domains are marked verified in SMTP mode. These records are shown for SES readiness."
+                                  : "Add these records to your DNS provider to verify the domain."}
+                              </p>
+                            </div>
+                            <span className="font-mono text-[11px] text-[var(--text-muted)]">{domain.id}</span>
+                          </div>
+                          <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg)]">
+                            <table className="w-full min-w-[680px] border-collapse text-left">
+                              <thead>
+                                <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
+                                  <th className="px-3 py-2.5 font-medium">Type</th>
+                                  <th className="px-3 py-2.5 font-medium">Name</th>
+                                  <th className="px-3 py-2.5 font-medium">Value</th>
+                                  <th className="px-3 py-2.5 font-medium">Purpose</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {domain.records.map((rec, idx) => (
+                                  <tr key={`${domain.id}-${rec.record}-${idx}`} className="border-b border-[var(--border)] last:border-b-0 align-top">
+                                    <td className="px-3 py-2.5 font-mono text-[12px] text-[var(--text)]">{rec.type}</td>
+                                    <td className="px-3 py-2.5">
+                                      <div className="flex items-start gap-2">
+                                        <span className="min-w-0 break-all font-mono text-[12px] text-[var(--text-muted)]">{rec.name}</span>
+                                        <CopyButton value={rec.name} label="Copy name" />
+                                      </div>
+                                    </td>
+                                    <td className="px-3 py-2.5">
+                                      <div className="flex items-start gap-2">
+                                        <span className="min-w-0 break-all font-mono text-[12px] text-[var(--text-muted)]">{rec.value}</span>
+                                        <CopyButton value={rec.value} label="Copy value" />
+                                      </div>
+                                    </td>
+                                    <td className="px-3 py-2.5 text-[12px] text-[var(--text-muted)]">
+                                      {rec.record}
+                                      {rec.informational ? <span className="ml-2 text-[11px] text-[#b9a06a]">(info)</span> : null}
+                                    </td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        </td>
+                      </tr>,
+                    );
+                  }
+                  return rows;
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <Modal
+        open={open}
+        onClose={() => { if (!submitting) { setOpen(false); setError(null); } }}
+        title="Add domain"
+        description="Add a sending domain to your workspace."
+        footer={
+          <>
+            <button type="button" onClick={() => { setOpen(false); setError(null); }} className="ui-btn-secondary" disabled={submitting}>
+              Cancel
+            </button>
+            <button type="submit" form="add-domain-form" className="ui-btn-primary" disabled={submitting}>
+              {submitting ? "Adding..." : "Add domain"}
+            </button>
+          </>
+        }
       >
-        <div className="flex-1">
-          <label className="mb-1.5 block font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-[rgba(238,227,209,0.62)]">
-            Sending Domain
-          </label>
-          <input
-            type="text"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="mail.yourdomain.com"
-            className="mv-input w-full px-3 py-2 font-mono text-sm"
-          />
-        </div>
-        <button type="submit" disabled={submitting} className="rect-btn">
-          <Plus className="h-3.5 w-3.5" />
-          <span>{submitting ? "ADDING..." : "ADD DOMAIN"}</span>
-        </button>
-      </form>
-
-      {error && (
-        <div className="border border-[#ce1f1a]/60 bg-[#ce1f1a]/15 px-4 py-2.5 font-mono text-xs text-[#ff9b93]">
-          {error}
-        </div>
-      )}
-
-      {loading ? (
-        <div className="mv-plate p-8 text-center font-mono text-xs text-[rgba(238,227,209,0.5)]">
-          LOADING DOMAINS...
-        </div>
-      ) : domains.length === 0 ? (
-        <div className="mv-plate p-8 text-center font-mono text-xs text-[rgba(238,227,209,0.5)]">
-          No sending domains registered yet. Add one above to inspect its DNS
-          records.
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {domains.map((domain) => (
-            <section key={domain.id} className="mv-plate overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[rgba(238,227,209,0.14)] bg-[#020202] px-4 py-3">
-                <div className="flex items-center gap-3">
-                  <Globe className="h-4 w-4 text-[#f85e34]" />
-                  <span className="font-mono text-sm font-bold text-[#eee3d1]">
-                    {domain.name}
-                  </span>
-                  <span
-                    className={`border px-2 py-0.5 font-mono text-[9.5px] font-bold uppercase tracking-[0.14em] ${
-                      domain.status === "verified"
-                        ? "border-[#4ade80]/40 bg-[#4ade80]/10 text-[#4ade80] shadow-[0_0_12px_rgba(74,222,128,0.18)]"
-                        : domain.status === "failed"
-                          ? "border-[#ce1f1a]/55 bg-[#ce1f1a]/15 text-[#ff867c]"
-                          : "border-[#f8a351]/45 bg-[#f8a351]/10 text-[#f8a351]"
-                    }`}
-                  >
-                    {domain.status}
-                  </span>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleDelete(domain.id)}
-                  className="inline-flex items-center gap-1.5 border border-[rgba(238,227,209,0.18)] px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.12em] text-[rgba(238,227,209,0.68)] transition hover:border-[#ce1f1a]/70 hover:bg-[#ce1f1a]/15 hover:text-[#ff867c]"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  DELETE
-                </button>
-              </div>
-
-              <div className="grid gap-3 p-4 md:grid-cols-3">
-                {domain.records.map((rec, idx) => (
-                  <div
-                    key={`${domain.id}-${rec.record}-${idx}`}
-                    className="border border-[rgba(238,227,209,0.14)] bg-[#020202] p-3.5"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-[#f85e34]">
-                        {rec.record} · {rec.type}
-                      </span>
-                      {rec.informational && (
-                        <span className="border border-[rgba(238,227,209,0.16)] px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-[#f8a351]">
-                          INFO
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="mt-3 space-y-2.5 font-mono text-[11px]">
-                      <div>
-                        <div className="text-[9.5px] uppercase text-[rgba(238,227,209,0.45)]">
-                          Host / Name
-                        </div>
-                        <div className="mt-0.5 flex items-center justify-between gap-2 text-[#eee3d1]">
-                          <span className="truncate">{rec.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => copyText(rec.name)}
-                            className="shrink-0 text-[rgba(238,227,209,0.5)] hover:text-[#f8a351]"
-                            aria-label={`Copy ${rec.record} host`}
-                          >
-                            {copiedValue === rec.name ? (
-                              <Check className="h-3.5 w-3.5 text-[#4ade80]" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-
-                      <div>
-                        <div className="text-[9.5px] uppercase text-[rgba(238,227,209,0.45)]">
-                          Value
-                        </div>
-                        <div className="mt-0.5 flex items-start justify-between gap-2 text-[rgba(238,227,209,0.82)]">
-                          <span className="break-all">{rec.value}</span>
-                          <button
-                            type="button"
-                            onClick={() => copyText(rec.value)}
-                            className="shrink-0 text-[rgba(238,227,209,0.5)] hover:text-[#f8a351]"
-                            aria-label={`Copy ${rec.record} value`}
-                          >
-                            {copiedValue === rec.value ? (
-                              <Check className="h-3.5 w-3.5 text-[#4ade80]" />
-                            ) : (
-                              <Copy className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      )}
+        <form id="add-domain-form" onSubmit={handleAdd} className="space-y-4">
+          <div>
+            <label htmlFor="domain-name" className="ui-label">Domain</label>
+            <input
+              id="domain-name"
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="mail.example.com"
+              className="ui-input"
+              autoFocus
+            />
+            <p className="mt-2 text-[12px] text-[var(--text-muted)]">
+              Use a subdomain like <span className="font-mono">mail.example.com</span> for better deliverability isolation.
+            </p>
+          </div>
+          {error ? (
+            <div className="rounded-md border border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.08)] px-3 py-2 text-[13px] text-[#f0a0a0]">
+              {error}
+            </div>
+          ) : null}
+        </form>
+      </Modal>
     </div>
   );
 }
