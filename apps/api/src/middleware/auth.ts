@@ -52,13 +52,14 @@ export function createAuthMiddleware(db: Database): MiddlewareHandler<AppEnv> {
     c.set("apiKey", record.apiKey);
     c.set("team", record.team);
 
-    void db
-      .update(apiKeys)
-      .set({ lastUsedAt: new Date() })
-      .where(eq(apiKeys.id, record.apiKey.id))
-      .catch((err) => {
-        console.error("[api] Failed to update api_keys.last_used_at:", err);
-      });
+    try {
+      await db
+        .update(apiKeys)
+        .set({ lastUsedAt: new Date() })
+        .where(eq(apiKeys.id, record.apiKey.id));
+    } catch (err) {
+      console.error("[api] Failed to update api_keys.last_used_at:", err);
+    }
 
     await next();
   };

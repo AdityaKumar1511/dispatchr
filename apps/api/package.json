@@ -13,6 +13,7 @@
   "dependencies": {
     "@dispatchr/db": "workspace:*",
     "@dispatchr/providers": "workspace:*",
+    "@dispatchr/webhooks": "workspace:*",
     "@hono/node-server": "^1.14.1",
     "hono": "^4.7.6",
     "pg-boss": "^10.3.1",

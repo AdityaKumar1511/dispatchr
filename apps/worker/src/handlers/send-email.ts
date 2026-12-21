@@ -1,6 +1,7 @@
 import {
   and,
   type Database,
+  type EmailEvent,
   emailEvents,
   emails,
   eq,
@@ -13,6 +14,7 @@ import {
   extractEmailAddress,
   type SendEmailInput,
 } from "@dispatchr/providers";
+import { enqueueWebhookDeliveries } from "@dispatchr/webhooks";
 import type PgBoss from "pg-boss";
 
 export const SEND_EMAIL_QUEUE = "send-email";
@@ -32,6 +34,20 @@ function collectNormalizedRecipients(email: typeof emails.$inferSelect): string[
   ].map(extractEmailAddress);
 
   return [...new Set(all)];
+}
+
+async function dispatchEmailEventWebhooks(
+  db: Database,
+  boss: PgBoss,
+  email: typeof emails.$inferSelect,
+  event: EmailEvent | undefined,
+): Promise<void> {
+  if (!event) {
+    console.warn(`[worker] Email ${email.id} event insert returned no row.`);
+    return;
+  }
+
+  await enqueueWebhookDeliveries(db, boss, email.teamId, email, event);
 }
 
 export async function handleSendEmailJob(
@@ -78,6 +94,8 @@ export async function handleSendEmailJob(
       const suppressedList = matchedSuppressions.map((s) => s.address);
       const summary = `Suppressed recipient(s): ${suppressedList.join(", ")}`;
 
+      let suppressedEvent: EmailEvent | undefined;
+
       await db.transaction(async (tx) => {
         await tx
           .update(emails)
@@ -87,19 +105,26 @@ export async function handleSendEmailJob(
           })
           .where(eq(emails.id, email.id));
 
-        await tx.insert(emailEvents).values({
-          emailId: email.id,
-          type: "suppressed",
-          recipient: matchedSuppressions[0]?.address ?? null,
-          payload: {
-            addresses: suppressedList,
-            reasons: matchedSuppressions.map((s) => ({
-              address: s.address,
-              reason: s.reason,
-            })),
-          },
-        });
+        const [event] = await tx
+          .insert(emailEvents)
+          .values({
+            emailId: email.id,
+            type: "suppressed",
+            recipient: matchedSuppressions[0]?.address ?? null,
+            payload: {
+              addresses: suppressedList,
+              reasons: matchedSuppressions.map((s) => ({
+                address: s.address,
+                reason: s.reason,
+              })),
+            },
+          })
+          .returning();
+
+        suppressedEvent = event;
       });
+
+      await dispatchEmailEventWebhooks(db, boss, email, suppressedEvent);
 
       console.log(`[worker] Email ${email.id} suppressed (${suppressedList.join(", ")}).`);
       return;
@@ -128,6 +153,8 @@ export async function handleSendEmailJob(
     const raw = await buildRawMimeMessage(message);
     const { providerId } = await provider.send({ ...message, raw });
 
+    let sentEvent: EmailEvent | undefined;
+
     await db.transaction(async (tx) => {
       await tx
         .update(emails)
@@ -138,16 +165,23 @@ export async function handleSendEmailJob(
         })
         .where(eq(emails.id, email.id));
 
-      await tx.insert(emailEvents).values({
-        emailId: email.id,
-        type: "sent",
-        recipient: email.to[0] ?? null,
-        payload: {
-          provider: provider.name,
-          provider_id: providerId,
-        },
-      });
+      const [event] = await tx
+        .insert(emailEvents)
+        .values({
+          emailId: email.id,
+          type: "sent",
+          recipient: email.to[0] ?? null,
+          payload: {
+            provider: provider.name,
+            provider_id: providerId,
+          },
+        })
+        .returning();
+
+      sentEvent = event;
     });
+
+    await dispatchEmailEventWebhooks(db, boss, email, sentEvent);
 
     console.log(
       `[worker] Sent email ${email.id} via ${provider.name} (providerId=${providerId})`,
@@ -175,6 +209,8 @@ export async function handleSendEmailJob(
       return;
     }
 
+    let failedEvent: EmailEvent | undefined;
+
     await db.transaction(async (tx) => {
       await tx
         .update(emails)
@@ -184,16 +220,23 @@ export async function handleSendEmailJob(
         })
         .where(eq(emails.id, email.id));
 
-      await tx.insert(emailEvents).values({
-        emailId: email.id,
-        type: "failed",
-        recipient: email.to[0] ?? null,
-        payload: {
-          error: errorMessage,
-          attempts: attempt,
-        },
-      });
+      const [event] = await tx
+        .insert(emailEvents)
+        .values({
+          emailId: email.id,
+          type: "failed",
+          recipient: email.to[0] ?? null,
+          payload: {
+            error: errorMessage,
+            attempts: attempt,
+          },
+        })
+        .returning();
+
+      failedEvent = event;
     });
+
+    await dispatchEmailEventWebhooks(db, boss, email, failedEvent);
 
     console.error(
       `[worker] Permanently failed email ${email.id} after ${attempt} attempts: ${errorMessage}`,

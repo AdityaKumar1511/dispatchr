@@ -243,43 +243,61 @@ export const suppressions = pgTable(
   ],
 );
 
-export const webhookEndpoints = pgTable("webhook_endpoints", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  teamId: uuid("team_id")
-    .notNull()
-    .references(() => teams.id, { onDelete: "cascade" }),
-  url: text("url").notNull(),
-  secret: text("secret").notNull(),
-  events: text("events").array().notNull().default([]),
-  enabled: boolean("enabled").notNull().default(true),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+export const webhookEndpoints = pgTable(
+  "webhook_endpoints",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    secret: text("secret").notNull(),
+    events: text("events").array().notNull().default([]),
+    active: boolean("active").notNull().default(true),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("webhook_endpoints_team_id_idx").on(table.teamId)],
+);
 
-export const webhookDeliveries = pgTable("webhook_deliveries", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  endpointId: uuid("endpoint_id")
-    .notNull()
-    .references(() => webhookEndpoints.id, { onDelete: "cascade" }),
-  emailEventId: uuid("email_event_id").references(() => emailEvents.id, {
-    onDelete: "set null",
-  }),
-  eventType: text("event_type").notNull(),
-  payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
-  status: text("status").notNull().default("pending"),
-  attempts: integer("attempts").notNull().default(0),
-  responseStatus: integer("response_status"),
-  responseBody: text("response_body"),
-  nextRetryAt: timestamp("next_retry_at", { withTimezone: true }),
-  deliveredAt: timestamp("delivered_at", { withTimezone: true }),
-  createdAt: timestamp("created_at", { withTimezone: true })
-    .defaultNow()
-    .notNull(),
-});
+export const webhookDeliveries = pgTable(
+  "webhook_deliveries",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    endpointId: uuid("endpoint_id")
+      .notNull()
+      .references(() => webhookEndpoints.id, { onDelete: "cascade" }),
+    emailEventId: uuid("email_event_id").references(() => emailEvents.id, {
+      onDelete: "set null",
+    }),
+    eventType: text("event_type").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    status: text("status").notNull().default("pending"),
+    attempts: integer("attempts").notNull().default(0),
+    responseCode: integer("response_code"),
+    responseBody: text("response_body"),
+    lastError: text("last_error"),
+    nextRetryAt: timestamp("next_retry_at", { withTimezone: true }),
+    deliveredAt: timestamp("delivered_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index("webhook_deliveries_endpoint_id_created_at_idx").on(
+      table.endpointId,
+      table.createdAt,
+    ),
+    index("webhook_deliveries_status_next_retry_at_idx").on(
+      table.status,
+      table.nextRetryAt,
+    ),
+  ],
+);
 
 export const idempotencyKeys = pgTable(
   "idempotency_keys",

@@ -10,6 +10,7 @@ import {
   eq,
   gt,
   idempotencyKeys,
+  lte,
   sql,
 } from "@dispatchr/db";
 import { Hono } from "hono";
@@ -27,6 +28,16 @@ import type { AppEnv } from "../types.js";
 export const SEND_EMAIL_QUEUE = "send-email";
 const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 const uuidSchema = z.string().uuid();
+
+class IdempotencyReplayError extends Error {
+  public readonly replay: { status: number; body: Record<string, unknown> };
+
+  constructor(replay: { status: number; body: Record<string, unknown> }) {
+    super("Idempotency request replayed.");
+    this.name = "IdempotencyReplayError";
+    this.replay = replay;
+  }
+}
 
 function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) {
@@ -48,15 +59,6 @@ function canonicalize(value: unknown): unknown {
 function hashRequestPayload(payload: unknown): string {
   const serialized = JSON.stringify(canonicalize(payload));
   return crypto.createHash("sha256").update(serialized).digest("hex");
-}
-
-function isUniqueViolation(err: unknown): boolean {
-  return (
-    typeof err === "object" &&
-    err !== null &&
-    "code" in err &&
-    (err as { code: unknown }).code === "23505"
-  );
 }
 
 function formatEmailSummary(
@@ -129,8 +131,6 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
       );
     }
 
-    const allowUnverified = process.env.ALLOW_UNVERIFIED_DOMAINS === "true";
-
     const [domain] = await db
       .select()
       .from(domains)
@@ -139,32 +139,31 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
       )
       .limit(1);
 
-    if (apiKey.domainId && (!domain || domain.id !== apiKey.domainId)) {
+    if (!domain) {
+      return jsonError(
+        c,
+        403,
+        "validation_error",
+        `The ${fromMailbox.domain} domain is not registered for your team.`,
+      );
+    }
+
+    if (process.env.ALLOW_UNVERIFIED_DOMAINS !== "true" && domain.status !== "verified") {
+      return jsonError(
+        c,
+        403,
+        "validation_error",
+        `The ${fromMailbox.domain} domain is not verified.`,
+      );
+    }
+
+    if (apiKey.domainId && domain.id !== apiKey.domainId) {
       return jsonError(
         c,
         403,
         "restricted_api_key",
         "This API key is restricted to a different sending domain.",
       );
-    }
-
-    if (!allowUnverified) {
-      if (!domain) {
-        return jsonError(
-          c,
-          403,
-          "validation_error",
-          `The ${fromMailbox.domain} domain is not registered for your team.`,
-        );
-      }
-      if (domain.status !== "verified") {
-        return jsonError(
-          c,
-          403,
-          "validation_error",
-          `The ${fromMailbox.domain} domain is not verified.`,
-        );
-      }
     }
 
     const idempotencyKey = c.req.header("Idempotency-Key")?.trim();
@@ -208,6 +207,16 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
           existing.responseStatus as 200 | 201,
         );
       }
+
+      await db
+        .delete(idempotencyKeys)
+        .where(
+          and(
+            eq(idempotencyKeys.teamId, team.id),
+            eq(idempotencyKeys.key, idempotencyKey),
+            lte(idempotencyKeys.expiresAt, new Date()),
+          ),
+        );
     }
 
     const scheduledAt = input.scheduled_at ? new Date(input.scheduled_at) : null;
@@ -219,18 +228,70 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
     }));
 
     let createdEmailId: string;
-    let replayedResponse: {
-      status: number;
-      body: Record<string, unknown>;
-    } | null = null;
 
     try {
       createdEmailId = await db.transaction(async (tx) => {
+        let claimedIdempotencyId: string | null = null;
+
+        if (idempotencyKey && requestHash) {
+          const expiresAt = new Date(Date.now() + IDEMPOTENCY_TTL_MS);
+          const [claimed] = await tx
+            .insert(idempotencyKeys)
+            .values({
+              teamId: team.id,
+              key: idempotencyKey,
+              requestHash,
+              responseStatus: 200,
+              responseBody: { id: "" },
+              expiresAt,
+            })
+            .onConflictDoNothing({
+              target: [idempotencyKeys.teamId, idempotencyKeys.key],
+            })
+            .returning({ id: idempotencyKeys.id });
+
+          if (!claimed) {
+            const [winner] = await tx
+              .select()
+              .from(idempotencyKeys)
+              .where(
+                and(
+                  eq(idempotencyKeys.teamId, team.id),
+                  eq(idempotencyKeys.key, idempotencyKey),
+                ),
+              )
+              .limit(1);
+
+            if (!winner) {
+              throw new ApiError(
+                500,
+                "application_error",
+                "Failed to reserve idempotency key.",
+              );
+            }
+
+            if (winner.requestHash !== requestHash) {
+              throw new ApiError(
+                409,
+                "invalid_idempotency_key",
+                "Idempotency-Key was already used with a different request payload.",
+              );
+            }
+
+            throw new IdempotencyReplayError({
+              status: winner.responseStatus,
+              body: winner.responseBody,
+            });
+          }
+
+          claimedIdempotencyId = claimed.id;
+        }
+
         const [inserted] = await tx
           .insert(emails)
           .values({
             teamId: team.id,
-            domainId: domain?.id ?? null,
+            domainId: domain.id,
             from: fromMailbox.raw,
             to: input.to,
             cc: input.cc ?? null,
@@ -264,8 +325,64 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
           },
         });
 
+        if (claimedIdempotencyId) {
+          await tx
+            .update(idempotencyKeys)
+            .set({ responseBody: { id: inserted.id } })
+            .where(
+              and(
+                eq(idempotencyKeys.id, claimedIdempotencyId),
+                eq(idempotencyKeys.teamId, team.id),
+              ),
+            );
+        }
+
+        return inserted.id;
+      });
+    } catch (err) {
+      if (err instanceof IdempotencyReplayError) {
+        return c.json(err.replay.body, err.replay.status as 200 | 201);
+      }
+      throw err;
+    }
+
+    try {
+      if (scheduledAt && scheduledAt.getTime() > Date.now()) {
+        await boss.send(
+          SEND_EMAIL_QUEUE,
+          { emailId: createdEmailId },
+          { startAfter: scheduledAt, retryLimit: 0 },
+        );
+      } else {
+        await boss.send(
+          SEND_EMAIL_QUEUE,
+          { emailId: createdEmailId },
+          { retryLimit: 0 },
+        );
+      }
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : String(err);
+
+      await db.transaction(async (tx) => {
+        await tx
+          .update(emails)
+          .set({
+            status: "failed",
+            lastError: `Failed to enqueue: ${errorMessage}`,
+          })
+          .where(eq(emails.id, createdEmailId));
+
+        await tx.insert(emailEvents).values({
+          emailId: createdEmailId,
+          type: "failed",
+          recipient: input.to[0] ?? null,
+          payload: {
+            stage: "enqueue",
+            error: errorMessage,
+          },
+        });
+
         if (idempotencyKey && requestHash) {
-          const expiresAt = new Date(Date.now() + IDEMPOTENCY_TTL_MS);
           await tx
             .delete(idempotencyKeys)
             .where(
@@ -274,68 +391,14 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
                 eq(idempotencyKeys.key, idempotencyKey),
               ),
             );
-          await tx.insert(idempotencyKeys).values({
-            teamId: team.id,
-            key: idempotencyKey,
-            requestHash,
-            responseStatus: 200,
-            responseBody: { id: inserted.id },
-            expiresAt,
-          });
         }
-
-        return inserted.id;
       });
-    } catch (err) {
-      if (idempotencyKey && requestHash && isUniqueViolation(err)) {
-        const [existing] = await db
-          .select()
-          .from(idempotencyKeys)
-          .where(
-            and(
-              eq(idempotencyKeys.teamId, team.id),
-              eq(idempotencyKeys.key, idempotencyKey),
-            ),
-          )
-          .limit(1);
 
-        if (existing) {
-          if (existing.requestHash !== requestHash) {
-            return jsonError(
-              c,
-              409,
-              "invalid_idempotency_key",
-              "Idempotency-Key was already used with a different request payload.",
-            );
-          }
-          replayedResponse = {
-            status: existing.responseStatus,
-            body: existing.responseBody,
-          };
-        }
-      }
-
-      if (replayedResponse) {
-        return c.json(
-          replayedResponse.body,
-          replayedResponse.status as 200 | 201,
-        );
-      }
-
-      throw err;
-    }
-
-    if (scheduledAt && scheduledAt.getTime() > Date.now()) {
-      await boss.send(
-        SEND_EMAIL_QUEUE,
-        { emailId: createdEmailId },
-        { startAfter: scheduledAt, retryLimit: 0 },
-      );
-    } else {
-      await boss.send(
-        SEND_EMAIL_QUEUE,
-        { emailId: createdEmailId },
-        { retryLimit: 0 },
+      return jsonError(
+        c,
+        500,
+        "application_error",
+        "Email was saved but could not be queued for delivery. Retry the request.",
       );
     }
 

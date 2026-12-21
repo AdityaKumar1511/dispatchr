@@ -3,6 +3,7 @@
 import {
   Globe,
   KeyRound,
+  LayoutDashboard,
   LogOut,
   Mail,
   Menu,
@@ -23,6 +24,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  { href: "/", label: "Overview", icon: LayoutDashboard },
   { href: "/emails", label: "Emails", icon: Mail },
   { href: "/domains", label: "Domains", icon: Globe },
   { href: "/api-keys", label: "API Keys", icon: KeyRound },

@@ -1,6 +1,11 @@
 import { createDb, getDatabaseUrl } from "@dispatchr/db";
 import { createEmailProvider } from "@dispatchr/providers";
+import { type WebhookJobData } from "@dispatchr/webhooks";
 import PgBoss from "pg-boss";
+import {
+  handleDeliverWebhookJob,
+  WEBHOOK_DELIVERY_QUEUE,
+} from "./handlers/deliver-webhook.js";
 import {
   handleSendEmailJob,
   SEND_EMAIL_QUEUE,
@@ -17,10 +22,17 @@ boss.on("error", (error: Error) => {
 
 async function start() {
   await boss.start();
-  await boss.createQueue(SEND_EMAIL_QUEUE, {
-    name: SEND_EMAIL_QUEUE,
-    retryLimit: 0,
-  });
+
+  await Promise.all([
+    boss.createQueue(SEND_EMAIL_QUEUE, {
+      name: SEND_EMAIL_QUEUE,
+      retryLimit: 0,
+    }),
+    boss.createQueue(WEBHOOK_DELIVERY_QUEUE, {
+      name: WEBHOOK_DELIVERY_QUEUE,
+      retryLimit: 0,
+    }),
+  ]);
 
   const concurrency = Math.max(
     1,
@@ -37,10 +49,20 @@ async function start() {
         }
       },
     );
+
+    await boss.work<WebhookJobData>(
+      WEBHOOK_DELIVERY_QUEUE,
+      { batchSize: 1 },
+      async (jobs) => {
+        for (const job of jobs) {
+          await handleDeliverWebhookJob(db, boss, job);
+        }
+      },
+    );
   }
 
   console.log(
-    `[worker] Dispatchr worker started (queue=${SEND_EMAIL_QUEUE}, provider=${provider.name}, concurrency=${concurrency})`,
+    `[worker] Dispatchr worker started (queues=${SEND_EMAIL_QUEUE},${WEBHOOK_DELIVERY_QUEUE}, provider=${provider.name}, concurrency=${concurrency})`,
   );
 
   const shutdown = async () => {

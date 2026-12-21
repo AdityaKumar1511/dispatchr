@@ -13,6 +13,7 @@
   "dependencies": {
     "@dispatchr/db": "workspace:*",
     "@dispatchr/providers": "workspace:*",
+    "@dispatchr/webhooks": "workspace:*",
     "pg-boss": "^10.3.1"
   },
   "devDependencies": {

@@ -1,6 +1,8 @@
 import { type Database, getTableName } from "@dispatchr/db";
 import type { EmailProvider } from "@dispatchr/providers";
+import { WEBHOOK_DELIVERY_QUEUE } from "@dispatchr/webhooks";
 import type PgBoss from "pg-boss";
+import crypto from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   handleSendEmailJob,
@@ -14,6 +16,17 @@ interface WorkerTestState {
   email: Record<string, unknown> | null;
   suppressions: Array<{ teamId: string; address: string; reason: string }>;
   events: Array<Record<string, unknown>>;
+  endpoints: Array<Record<string, unknown>>;
+  deliveries: Array<Record<string, unknown>>;
+}
+
+function makeRow(payload: Record<string, unknown>) {
+  return {
+    id: crypto.randomUUID(),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    ...payload,
+  };
 }
 
 function createWorkerMockDb(state: WorkerTestState): Database {
@@ -36,6 +49,9 @@ function createWorkerMockDb(state: WorkerTestState): Database {
           }
           if (tableName === "suppressions") {
             return Promise.resolve(state.suppressions).then(resolve);
+          }
+          if (tableName === "webhook_endpoints") {
+            return Promise.resolve(state.endpoints).then(resolve);
           }
           return Promise.resolve([]).then(resolve);
         },
@@ -63,17 +79,29 @@ function createWorkerMockDb(state: WorkerTestState): Database {
     insert: (table: unknown) => {
       const tableName = getTableName(table as never);
       let payload: Record<string, unknown> = {};
+      let row: Record<string, unknown> = {};
+
+      const execute = () => {
+        if (tableName === "email_events") {
+          row = makeRow(payload);
+          state.events.push(row);
+        } else if (tableName === "webhook_deliveries") {
+          row = makeRow(payload);
+          state.deliveries.push(row);
+        } else {
+          row = makeRow(payload);
+        }
+        return [row];
+      };
+
       const builder: Record<string, unknown> = {
         values: (val: Record<string, unknown>) => {
           payload = val;
           return builder;
         },
-        then: (resolve: (val: unknown) => unknown) => {
-          if (tableName === "email_events") {
-            state.events.push(payload);
-          }
-          return Promise.resolve([payload]).then(resolve);
-        },
+        returning: () => Promise.resolve(execute()),
+        then: (resolve: (val: unknown) => unknown) =>
+          Promise.resolve(execute()).then(resolve),
       };
       return builder;
     },
@@ -114,10 +142,12 @@ describe("worker send-email suppression and retry handling", () => {
       },
       suppressions: [],
       events: [],
+      endpoints: [],
+      deliveries: [],
     };
 
     sendMock = vi.fn(async () => ({ providerId: "<msg-123@example.com>" }));
-    bossSendMock = vi.fn(async () => "retry-job-1");
+    bossSendMock = vi.fn(async () => "job-1");
     provider = {
       name: "smtp",
       send: sendMock as unknown as EmailProvider["send"],
@@ -199,5 +229,50 @@ describe("worker send-email suppression and retry handling", () => {
     expect(state.email?.lastError).toBe("SMTP connection refused");
     expect(state.events).toHaveLength(1);
     expect(state.events[0]?.type).toBe("failed");
+  });
+
+  it("enqueues one webhook delivery per matching active endpoint", async () => {
+    state.endpoints = [
+      {
+        id: "endpoint-1",
+        teamId,
+        url: "https://example.com/hook",
+        secret: "whsec_one",
+        events: ["email.sent"],
+        active: true,
+      },
+      {
+        id: "endpoint-2",
+        teamId,
+        url: "https://example.com/other",
+        secret: "whsec_two",
+        events: ["email.bounced"],
+        active: true,
+      },
+      {
+        id: "endpoint-3",
+        teamId,
+        url: "https://example.com/paused",
+        secret: "whsec_three",
+        events: ["email.sent"],
+        active: false,
+      },
+    ];
+
+    await handleSendEmailJob(createWorkerMockDb(state), boss, provider, {
+      id: "job-webhooks",
+      name: SEND_EMAIL_QUEUE,
+      data: { emailId },
+      expireInSeconds: 900,
+    });
+
+    expect(state.deliveries).toHaveLength(1);
+    expect(state.deliveries[0]?.eventType).toBe("email.sent");
+    expect(state.deliveries[0]?.endpointId).toBe("endpoint-1");
+    expect(bossSendMock).toHaveBeenCalledWith(
+      WEBHOOK_DELIVERY_QUEUE,
+      { deliveryId: state.deliveries[0]?.id, attempt: 1 },
+      { retryLimit: 0 },
+    );
   });
 });

@@ -237,6 +237,27 @@ export function createDomainsRouter(db: Database, provider: EmailProvider) {
     });
   });
 
+  router.get("/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!uuidSchema.safeParse(id).success) {
+      return jsonError(c, 404, "not_found", "Domain not found.");
+    }
+
+    const team = c.get("team");
+
+    const [row] = await db
+      .select()
+      .from(domains)
+      .where(and(eq(domains.id, id), eq(domains.teamId, team.id)))
+      .limit(1);
+
+    if (!row) {
+      return jsonError(c, 404, "not_found", "Domain not found.");
+    }
+
+    return c.json(formatDomainResponse(row, [], provider.name));
+  });
+
   router.delete("/:id", async (c) => {
     const id = c.req.param("id");
     if (!uuidSchema.safeParse(id).success) {

@@ -12,6 +12,7 @@ import { createApiKeysRouter } from "./routes/api-keys.js";
 import { createDomainsRouter } from "./routes/domains.js";
 import { createEmailsRouter } from "./routes/emails.js";
 import { createSuppressionsRouter } from "./routes/suppressions.js";
+import { createWebhooksRouter } from "./routes/webhooks.js";
 import type { AppEnv } from "./types.js";
 
 const MAX_REQUEST_BODY_BYTES = 45 * 1024 * 1024; // 45 MB ceiling
@@ -100,10 +101,14 @@ export function createApp(
   app.use("/domains", auth, requireFullPermission);
   app.use("/domains/*", auth, requireFullPermission);
 
+  app.use("/webhooks", auth, requireFullPermission);
+  app.use("/webhooks/*", auth, requireFullPermission);
+
   app.route("/emails", createEmailsRouter(db, boss));
   app.route("/api-keys", createApiKeysRouter(db));
   app.route("/suppressions", createSuppressionsRouter(db));
   app.route("/domains", createDomainsRouter(db, provider));
+  app.route("/webhooks", createWebhooksRouter(db, boss));
 
   return app;
 }

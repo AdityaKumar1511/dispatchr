@@ -1,5 +1,7 @@
-﻿import { redirect } from "next/navigation";
+﻿import { OverviewView } from "@/components/overview-view";
+
+export const dynamic = "force-dynamic";
 
 export default function OverviewPage() {
-  redirect("/emails");
+  return <OverviewView />;
 }

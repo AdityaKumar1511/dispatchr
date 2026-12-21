@@ -26,6 +26,9 @@ importers:
       '@dispatchr/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      '@dispatchr/webhooks':
+        specifier: workspace:*
+        version: link:../../packages/webhooks
       '@hono/node-server':
         specifier: ^1.14.1
         version: 1.19.20(hono@4.13.27)
@@ -60,6 +63,9 @@ importers:
       '@dispatchr/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      '@dispatchr/webhooks':
+        specifier: workspace:*
+        version: link:../../packages/webhooks
       better-auth:
         specifier: ^1.2.5
         version: 1.7.30(next@15.5.31(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16))
@@ -69,6 +75,9 @@ importers:
       next:
         specifier: ^15.2.4
         version: 15.5.31(@types/node@22.20.8)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      pg-boss:
+        specifier: ^10.3.1
+        version: 10.4.2
       react:
         specifier: ^19.0.0
         version: 19.3.1
@@ -103,6 +112,9 @@ importers:
       '@dispatchr/providers':
         specifier: workspace:*
         version: link:../../packages/providers
+      '@dispatchr/webhooks':
+        specifier: workspace:*
+        version: link:../../packages/webhooks
       pg-boss:
         specifier: ^10.3.1
         version: 10.4.2
@@ -172,6 +184,28 @@ importers:
       typescript:
         specifier: ^5.8.2
         version: 5.9.3
+
+  packages/webhooks:
+    dependencies:
+      '@dispatchr/db':
+        specifier: workspace:*
+        version: link:../db
+      pg-boss:
+        specifier: ^10.3.1
+        version: 10.4.2
+      zod:
+        specifier: ^3.24.2
+        version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^22.13.10
+        version: 22.20.8
+      typescript:
+        specifier: ^5.8.2
+        version: 5.9.3
+      vitest:
+        specifier: ^3.1.1
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.23.16)
 
 packages:
 
