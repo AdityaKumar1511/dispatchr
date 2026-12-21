@@ -1,27 +1,34 @@
-{
-  "version": "7",
-  "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1797417591437,
-      "tag": "0000_gifted_brother_voodoo",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797480645694,
-      "tag": "0001_smart_ultimo",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797777512686,
-      "tag": "0002_smart_lady_bullseye",
-      "breakpoints": true
-    }
-  ]
+﻿{
+    "version":  "7",
+    "dialect":  "postgresql",
+    "entries":  [
+                    {
+                        "idx":  0,
+                        "version":  "7",
+                        "when":  1797417591437,
+                        "tag":  "0000_gifted_brother_voodoo",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  1,
+                        "version":  "7",
+                        "when":  1797480645694,
+                        "tag":  "0001_smart_ultimo",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  2,
+                        "version":  "7",
+                        "when":  1797777512686,
+                        "tag":  "0002_smart_lady_bullseye",
+                        "breakpoints":  true
+                    },
+                    {
+                        "idx":  3,
+                        "version":  "7",
+                        "when":  1797864000000,
+                        "tag":  "0003_product_features",
+                        "breakpoints":  true
+                    }
+                ]
 }

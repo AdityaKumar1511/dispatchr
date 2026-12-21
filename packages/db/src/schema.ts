@@ -1,4 +1,4 @@
-import {
+﻿import {
   boolean,
   index,
   integer,
@@ -30,6 +30,7 @@ export const emailStatusEnum = pgEnum("email_status", [
   "complained",
   "failed",
   "suppressed",
+  "canceled",
 ]);
 
 export const users = pgTable("users", {
@@ -299,6 +300,32 @@ export const webhookDeliveries = pgTable(
   ],
 );
 
+export const trackedLinks = pgTable(
+  "tracked_links",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    emailId: uuid("email_id")
+      .notNull()
+      .references(() => emails.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [index("tracked_links_email_id_idx").on(table.emailId)],
+);
+
+export const apiKeyRateLimits = pgTable("api_key_rate_limits", {
+  apiKeyId: uuid("api_key_id")
+    .primaryKey()
+    .references(() => apiKeys.id, { onDelete: "cascade" }),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull().default(0),
+  prevCount: integer("prev_count").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
 export const idempotencyKeys = pgTable(
   "idempotency_keys",
   {
@@ -340,5 +367,10 @@ export type WebhookEndpoint = typeof webhookEndpoints.$inferSelect;
 export type NewWebhookEndpoint = typeof webhookEndpoints.$inferInsert;
 export type WebhookDelivery = typeof webhookDeliveries.$inferSelect;
 export type NewWebhookDelivery = typeof webhookDeliveries.$inferInsert;
+export type TrackedLink = typeof trackedLinks.$inferSelect;
+export type NewTrackedLink = typeof trackedLinks.$inferInsert;
+export type ApiKeyRateLimit = typeof apiKeyRateLimits.$inferSelect;
+export type NewApiKeyRateLimit = typeof apiKeyRateLimits.$inferInsert;
 export type IdempotencyKey = typeof idempotencyKeys.$inferSelect;
 export type NewIdempotencyKey = typeof idempotencyKeys.$inferInsert;
+

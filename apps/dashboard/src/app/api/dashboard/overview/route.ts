@@ -61,7 +61,7 @@ export async function GET() {
         .where(eq(suppressions.teamId, teamId)),
     ]);
 
-  const counts = {
+  const counts: Record<string, number> = {
     total: 0,
     queued: 0,
     sent: 0,
@@ -70,11 +70,12 @@ export async function GET() {
     complained: 0,
     failed: 0,
     suppressed: 0,
+    canceled: 0,
   };
 
   for (const row of statusRows) {
     counts[row.status] = row.count;
-    counts.total += row.count;
+    counts.total = (counts.total ?? 0) + row.count;
   }
 
   const dayMap = new Map<

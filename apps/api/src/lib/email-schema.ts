@@ -1,4 +1,4 @@
-import { z } from "zod";
+﻿import { z } from "zod";
 
 const MAX_RECIPIENTS = 50;
 const MAX_BODY_CHARS = 5 * 1024 * 1024; // 5 MB per html/text field
@@ -184,6 +184,11 @@ export const sendEmailSchema = z
 export type ValidatedSendEmailInput = z.infer<typeof sendEmailSchema>;
 
 export const listEmailsQuerySchema = z.object({
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
+  status: z.enum(["queued", "sent", "delivered", "bounced", "complained", "failed", "suppressed", "canceled"]).optional(),
+  scheduled: z.enum(["true", "false"]).optional().transform((v) => v === undefined ? undefined : v === "true"),
+  after: z.string().datetime({ offset: true }).optional(),
+  before: z.string().datetime({ offset: true }).optional(),
 });
+

@@ -1,12 +1,14 @@
-import {
+﻿import {
   and,
   type Database,
   type EmailEvent,
   emailEvents,
   emails,
+  domains,
   eq,
   inArray,
   suppressions,
+  trackedLinks,
 } from "@dispatchr/db";
 import {
   buildRawMimeMessage,
@@ -16,6 +18,7 @@ import {
 } from "@dispatchr/providers";
 import { enqueueWebhookDeliveries } from "@dispatchr/webhooks";
 import type PgBoss from "pg-boss";
+import { injectOpenPixel, rewriteTrackedLinks } from "../lib/tracking.js";
 
 export const SEND_EMAIL_QUEUE = "send-email";
 export const RETRY_DELAYS_SECONDS = [30, 120, 600, 3600] as const;
@@ -50,6 +53,14 @@ async function dispatchEmailEventWebhooks(
   await enqueueWebhookDeliveries(db, boss, email.teamId, email, event);
 }
 
+function getTrackingBaseUrl(): string {
+  const raw =
+    process.env.TRACKING_BASE_URL ??
+    process.env.API_BASE_URL ??
+    `http://localhost:${process.env.PORT ?? "3001"}`;
+  return raw.replace(/\/+$/, "");
+}
+
 export async function handleSendEmailJob(
   db: Database,
   boss: PgBoss,
@@ -59,11 +70,15 @@ export async function handleSendEmailJob(
   const { emailId } = job.data;
   const attempt = job.data.attempt ?? 1;
 
-  const [email] = await db
-    .select()
+  const [row] = await db
+    .select({ email: emails, domain: domains })
     .from(emails)
+    .leftJoin(domains, eq(emails.domainId, domains.id))
     .where(eq(emails.id, emailId))
     .limit(1);
+
+  const email = row?.email;
+  const domain = row?.domain ?? null;
 
   if (!email) {
     console.warn(`[worker] Email ${emailId} not found; skipping job ${job.id}.`);
@@ -131,6 +146,27 @@ export async function handleSendEmailJob(
     }
   }
 
+  let html = email.html ?? undefined;
+  if (html && domain) {
+    const baseUrl = getTrackingBaseUrl();
+    if (domain.trackClicks) {
+      const rewritten = rewriteTrackedLinks(html, baseUrl);
+      html = rewritten.html;
+      if (rewritten.links.length > 0) {
+        await db.insert(trackedLinks).values(
+          rewritten.links.map((link) => ({
+            id: link.id,
+            emailId: email.id,
+            url: link.url,
+          })),
+        );
+      }
+    }
+    if (domain.trackOpens) {
+      html = injectOpenPixel(html, baseUrl, email.id);
+    }
+  }
+
   const message: SendEmailInput = {
     from: email.from,
     to: email.to,
@@ -138,7 +174,7 @@ export async function handleSendEmailJob(
     bcc: email.bcc ?? undefined,
     replyTo: email.replyTo ?? undefined,
     subject: email.subject,
-    html: email.html ?? undefined,
+    html,
     text: email.text ?? undefined,
     headers: email.headers ?? undefined,
     tags: email.tags ?? undefined,
@@ -243,3 +279,4 @@ export async function handleSendEmailJob(
     );
   }
 }
+

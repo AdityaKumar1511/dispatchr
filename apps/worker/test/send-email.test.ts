@@ -14,10 +14,12 @@ import {
 
 interface WorkerTestState {
   email: Record<string, unknown> | null;
+  domain: Record<string, unknown> | null;
   suppressions: Array<{ teamId: string; address: string; reason: string }>;
   events: Array<Record<string, unknown>>;
   endpoints: Array<Record<string, unknown>>;
   deliveries: Array<Record<string, unknown>>;
+  tracked_links: Array<Record<string, unknown>>;
 }
 
 function makeRow(payload: Record<string, unknown>) {
@@ -32,27 +34,25 @@ function makeRow(payload: Record<string, unknown>) {
 function createWorkerMockDb(state: WorkerTestState): Database {
   const db: Record<string, unknown> = {
     transaction: vi.fn(async (fn: (tx: unknown) => Promise<unknown>) => fn(db)),
-    select: () => {
+    select: (fields?: Record<string, unknown>) => {
       let tableName = "";
       const builder: Record<string, unknown> = {
         from: (table: unknown) => {
           tableName = getTableName(table as never);
           return builder;
         },
+        leftJoin: () => builder,
         where: () => builder,
         limit: () => builder,
         then: (resolve: (val: unknown) => unknown) => {
           if (tableName === "emails") {
-            return Promise.resolve(state.email ? [state.email] : []).then(
-              resolve,
-            );
+            if (state.email && fields && "domain" in fields) {
+              return Promise.resolve([{ email: state.email, domain: state.domain }]).then(resolve);
+            }
+            return Promise.resolve(state.email ? [state.email] : []).then(resolve);
           }
-          if (tableName === "suppressions") {
-            return Promise.resolve(state.suppressions).then(resolve);
-          }
-          if (tableName === "webhook_endpoints") {
-            return Promise.resolve(state.endpoints).then(resolve);
-          }
+          if (tableName === "suppressions") return Promise.resolve(state.suppressions).then(resolve);
+          if (tableName === "webhook_endpoints") return Promise.resolve(state.endpoints).then(resolve);
           return Promise.resolve([]).then(resolve);
         },
       };
@@ -88,6 +88,11 @@ function createWorkerMockDb(state: WorkerTestState): Database {
         } else if (tableName === "webhook_deliveries") {
           row = makeRow(payload);
           state.deliveries.push(row);
+        } else if (tableName === "tracked_links") {
+          const rows = Array.isArray(payload) ? payload : [payload];
+          const made = rows.map((item) => makeRow(item as Record<string, unknown>));
+          state.tracked_links.push(...made);
+          return made;
         } else {
           row = makeRow(payload);
         }
@@ -125,6 +130,7 @@ describe("worker send-email suppression and retry handling", () => {
       email: {
         id: emailId,
         teamId,
+        domainId: "33333333-3333-4333-8333-333333333333",
         from: "Dispatchr <hello@example.com>",
         to: ["Alice <alice@example.org>"],
         cc: ["Suppressed User <blocked@example.org>"],
@@ -140,10 +146,12 @@ describe("worker send-email suppression and retry handling", () => {
         providerId: null,
         lastError: null,
       },
+      domain: null,
       suppressions: [],
       events: [],
       endpoints: [],
       deliveries: [],
+      tracked_links: [],
     };
 
     sendMock = vi.fn(async () => ({ providerId: "<msg-123@example.com>" }));
@@ -274,5 +282,30 @@ describe("worker send-email suppression and retry handling", () => {
       { deliveryId: state.deliveries[0]?.id, attempt: 1 },
       { retryLimit: 0 },
     );
+  });
+
+  it("injects open pixel and rewrites http(s) links when domain tracking is enabled", async () => {
+    process.env.TRACKING_BASE_URL = "https://api.dispatchr.test";
+    state.email = {
+      ...(state.email as Record<string, unknown>),
+      html: "<html><body><a href=\"https://example.com/a\">A</a> <a href=\"mailto:x@example.com\">M</a></body></html>",
+    };
+    state.domain = { id: "33333333-3333-4333-8333-333333333333", trackOpens: true, trackClicks: true };
+
+    await handleSendEmailJob(createWorkerMockDb(state), boss, provider, {
+      id: "job-track",
+      name: SEND_EMAIL_QUEUE,
+      data: { emailId },
+      expireInSeconds: 900,
+    });
+
+    expect(sendMock).toHaveBeenCalledTimes(1);
+    const sentInput = (sendMock.mock.calls[0] as unknown[])[0] as { html?: string };
+    expect(sentInput.html).toContain("/t/o/" + emailId + ".gif");
+    expect(sentInput.html).toContain("/t/c/");
+    expect(sentInput.html).not.toContain("https://example.com/a");
+    expect(sentInput.html).toContain("mailto:x@example.com");
+    expect(state.tracked_links.length).toBe(1);
+    expect(state.tracked_links[0]?.url).toBe("https://example.com/a");
   });
 });

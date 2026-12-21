@@ -1,4 +1,4 @@
-import crypto from "node:crypto";
+﻿import crypto from "node:crypto";
 import {
   and,
   asc,
@@ -46,10 +46,7 @@ function canonicalize(value: unknown): unknown {
   if (value !== null && typeof value === "object") {
     const sorted: Record<string, unknown> = {};
     for (const key of Object.keys(value as Record<string, unknown>).sort()) {
-      const entry = (value as Record<string, unknown>)[key];
-      if (entry !== undefined) {
-        sorted[key] = canonicalize(entry);
-      }
+      sorted[key] = canonicalize((value as Record<string, unknown>)[key]);
     }
     return sorted;
   }
@@ -57,8 +54,12 @@ function canonicalize(value: unknown): unknown {
 }
 
 function hashRequestPayload(payload: unknown): string {
-  const serialized = JSON.stringify(canonicalize(payload));
-  return crypto.createHash("sha256").update(serialized).digest("hex");
+  const canonical = JSON.stringify(canonicalize(payload));
+  return crypto.createHash("sha256").update(canonical).digest("hex");
+}
+
+function toIso(value: Date | null): string | null {
+  return value ? value.toISOString() : null;
 }
 
 function formatEmailSummary(
@@ -66,7 +67,6 @@ function formatEmailSummary(
   lastEvent?: string,
 ) {
   return {
-    object: "email" as const,
     id: row.id,
     from: row.from,
     to: row.to,
@@ -74,15 +74,11 @@ function formatEmailSummary(
     bcc: row.bcc,
     reply_to: row.replyTo,
     subject: row.subject,
-    html: row.html,
-    text: row.text,
-    headers: row.headers,
-    tags: row.tags,
     status: row.status,
     last_event: lastEvent ?? row.status,
     provider_id: row.providerId,
-    scheduled_at: row.scheduledAt ? row.scheduledAt.toISOString() : null,
     last_error: row.lastError,
+    scheduled_at: toIso(row.scheduledAt),
     created_at: row.createdAt.toISOString(),
   };
 }
@@ -148,7 +144,10 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
       );
     }
 
-    if (process.env.ALLOW_UNVERIFIED_DOMAINS !== "true" && domain.status !== "verified") {
+    if (
+      process.env.ALLOW_UNVERIFIED_DOMAINS !== "true" &&
+      domain.status !== "verified"
+    ) {
       return jsonError(
         c,
         403,
@@ -202,10 +201,7 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
             "Idempotency-Key was already used with a different request payload.",
           );
         }
-        return c.json(
-          existing.responseBody,
-          existing.responseStatus as 200 | 201,
-        );
+        return c.json(existing.responseBody, existing.responseStatus as 200 | 201);
       }
 
       await db
@@ -220,7 +216,6 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
     }
 
     const scheduledAt = input.scheduled_at ? new Date(input.scheduled_at) : null;
-
     const attachments = input.attachments?.map((att) => ({
       filename: att.filename,
       content: att.content,
@@ -228,7 +223,6 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
     }));
 
     let createdEmailId: string;
-
     try {
       createdEmailId = await db.transaction(async (tx) => {
         let claimedIdempotencyId: string | null = null;
@@ -269,7 +263,6 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
                 "Failed to reserve idempotency key.",
               );
             }
-
             if (winner.requestHash !== requestHash) {
               throw new ApiError(
                 409,
@@ -277,7 +270,6 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
                 "Idempotency-Key was already used with a different request payload.",
               );
             }
-
             throw new IdempotencyReplayError({
               status: winner.responseStatus,
               body: winner.responseBody,
@@ -309,20 +301,14 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
           .returning({ id: emails.id });
 
         if (!inserted) {
-          throw new ApiError(
-            500,
-            "application_error",
-            "Failed to persist email record.",
-          );
+          throw new ApiError(500, "application_error", "Failed to persist email record.");
         }
 
         await tx.insert(emailEvents).values({
           emailId: inserted.id,
           type: "queued",
           recipient: input.to[0] ?? null,
-          payload: {
-            scheduled_at: scheduledAt ? scheduledAt.toISOString() : null,
-          },
+          payload: { scheduled_at: scheduledAt ? scheduledAt.toISOString() : null },
         });
 
         if (claimedIdempotencyId) {
@@ -354,43 +340,25 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
           { startAfter: scheduledAt, retryLimit: 0 },
         );
       } else {
-        await boss.send(
-          SEND_EMAIL_QUEUE,
-          { emailId: createdEmailId },
-          { retryLimit: 0 },
-        );
+        await boss.send(SEND_EMAIL_QUEUE, { emailId: createdEmailId }, { retryLimit: 0 });
       }
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : String(err);
-
       await db.transaction(async (tx) => {
         await tx
           .update(emails)
-          .set({
-            status: "failed",
-            lastError: `Failed to enqueue: ${errorMessage}`,
-          })
+          .set({ status: "failed", lastError: `Failed to enqueue: ${errorMessage}` })
           .where(eq(emails.id, createdEmailId));
-
         await tx.insert(emailEvents).values({
           emailId: createdEmailId,
           type: "failed",
           recipient: input.to[0] ?? null,
-          payload: {
-            stage: "enqueue",
-            error: errorMessage,
-          },
+          payload: { stage: "enqueue", error: errorMessage },
         });
-
         if (idempotencyKey && requestHash) {
           await tx
             .delete(idempotencyKeys)
-            .where(
-              and(
-                eq(idempotencyKeys.teamId, team.id),
-                eq(idempotencyKeys.key, idempotencyKey),
-              ),
-            );
+            .where(and(eq(idempotencyKeys.teamId, team.id), eq(idempotencyKeys.key, idempotencyKey)));
         }
       });
 
@@ -406,48 +374,46 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
   });
 
   router.get("/", requireFullPermission, async (c) => {
-    const parsedQuery = listEmailsQuerySchema.safeParse({
-      limit: c.req.query("limit"),
-      offset: c.req.query("offset"),
-    });
-
+    const parsedQuery = listEmailsQuerySchema.safeParse(c.req.query());
     if (!parsedQuery.success) {
       return jsonError(
         c,
         400,
         "validation_error",
-        parsedQuery.error.issues[0]?.message ?? "Invalid pagination parameters.",
+        parsedQuery.error.issues[0]?.message ?? "Invalid query parameters.",
       );
     }
 
     const team = c.get("team");
-    const { limit, offset } = parsedQuery.data;
+    const { limit, offset, status, scheduled, after, before } = parsedQuery.data;
+    const conditions = [eq(emails.teamId, team.id)];
+    if (status) conditions.push(eq(emails.status, status));
+    if (scheduled === true) conditions.push(sql`${emails.scheduledAt} is not null`);
+    else if (scheduled === false) conditions.push(sql`${emails.scheduledAt} is null`);
+    if (after) conditions.push(gt(emails.createdAt, new Date(after)));
+    if (before) conditions.push(lte(emails.createdAt, new Date(before)));
+    const whereClause = and(...conditions);
 
     const [rows, countRows] = await Promise.all([
       db
         .select()
         .from(emails)
-        .where(eq(emails.teamId, team.id))
+        .where(whereClause)
         .orderBy(desc(emails.createdAt), desc(emails.id))
         .limit(limit)
         .offset(offset),
       db
         .select({ count: sql<number>`count(*)::int` })
         .from(emails)
-        .where(eq(emails.teamId, team.id)),
+        .where(whereClause),
     ]);
 
     const total = countRows[0]?.count ?? 0;
-
     return c.json({
       object: "list",
       data: rows.map((row) => formatEmailSummary(row)),
       has_more: offset + rows.length < total,
-      pagination: {
-        limit,
-        offset,
-        total,
-      },
+      pagination: { limit, offset, total },
     });
   });
 
@@ -458,7 +424,6 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
     }
 
     const team = c.get("team");
-
     const [email] = await db
       .select()
       .from(emails)
@@ -476,9 +441,13 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
       .orderBy(asc(emailEvents.createdAt));
 
     const lastEvent = events.at(-1)?.type ?? email.status;
-
     return c.json({
       ...formatEmailSummary(email, lastEvent),
+      html: email.html,
+      text: email.text,
+      headers: email.headers,
+      tags: email.tags,
+      attachments: email.attachments ?? null,
       events: events.map((ev) => ({
         id: ev.id,
         type: ev.type,
@@ -487,6 +456,68 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
         created_at: ev.createdAt.toISOString(),
       })),
     });
+  });
+
+  router.post("/:id/cancel", async (c) => {
+    const id = c.req.param("id");
+    if (!uuidSchema.safeParse(id).success) {
+      return jsonError(c, 404, "not_found", "Email not found.");
+    }
+
+    const team = c.get("team");
+    const [email] = await db
+      .select()
+      .from(emails)
+      .where(and(eq(emails.id, id), eq(emails.teamId, team.id)))
+      .limit(1);
+
+    if (!email) {
+      return jsonError(c, 404, "not_found", "Email not found.");
+    }
+
+    if (email.status !== "queued" || !email.scheduledAt) {
+      return jsonError(
+        c,
+        409,
+        "email_not_cancelable",
+        "Only scheduled emails that are still queued can be canceled.",
+      );
+    }
+
+    let canceledRow: typeof emails.$inferSelect | undefined;
+    await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(emails)
+        .set({ status: "canceled", lastError: "Canceled by user." })
+        .where(
+          and(
+            eq(emails.id, email.id),
+            eq(emails.teamId, team.id),
+            eq(emails.status, "queued"),
+          ),
+        )
+        .returning();
+
+      if (!updated) return;
+      canceledRow = updated;
+      await tx.insert(emailEvents).values({
+        emailId: email.id,
+        type: "canceled",
+        recipient: email.to[0] ?? null,
+        payload: { canceled_at: new Date().toISOString() },
+      });
+    });
+
+    if (!canceledRow) {
+      return jsonError(
+        c,
+        409,
+        "email_not_cancelable",
+        "Only scheduled emails that are still queued can be canceled.",
+      );
+    }
+
+    return c.json(formatEmailSummary(canceledRow, "canceled"));
   });
 
   return router;

@@ -8,10 +8,12 @@ import {
   createAuthMiddleware,
   requireFullPermission,
 } from "./middleware/auth.js";
+import { createRateLimitMiddleware } from "./middleware/rate-limit.js";
 import { createApiKeysRouter } from "./routes/api-keys.js";
 import { createDomainsRouter } from "./routes/domains.js";
 import { createEmailsRouter } from "./routes/emails.js";
 import { createSuppressionsRouter } from "./routes/suppressions.js";
+import { createTrackingRouter } from "./routes/tracking.js";
 import { createWebhooksRouter } from "./routes/webhooks.js";
 import type { AppEnv } from "./types.js";
 
@@ -52,6 +54,9 @@ export function createApp(
     }
   });
 
+  // Public tracking endpoints (no auth, no rate limit).
+  app.route("/t", createTrackingRouter(db));
+
   app.get("/", (c) => {
     return c.json({
       name: "dispatchr",
@@ -88,21 +93,22 @@ export function createApp(
   );
 
   const auth = createAuthMiddleware(db);
+  const rateLimit = createRateLimitMiddleware(db);
 
-  app.use("/emails", auth);
-  app.use("/emails/*", auth);
+  app.use("/emails", auth, rateLimit);
+  app.use("/emails/*", auth, rateLimit);
 
-  app.use("/api-keys", auth, requireFullPermission);
-  app.use("/api-keys/*", auth, requireFullPermission);
+  app.use("/api-keys", auth, requireFullPermission, rateLimit);
+  app.use("/api-keys/*", auth, requireFullPermission, rateLimit);
 
-  app.use("/suppressions", auth, requireFullPermission);
-  app.use("/suppressions/*", auth, requireFullPermission);
+  app.use("/suppressions", auth, requireFullPermission, rateLimit);
+  app.use("/suppressions/*", auth, requireFullPermission, rateLimit);
 
-  app.use("/domains", auth, requireFullPermission);
-  app.use("/domains/*", auth, requireFullPermission);
+  app.use("/domains", auth, requireFullPermission, rateLimit);
+  app.use("/domains/*", auth, requireFullPermission, rateLimit);
 
-  app.use("/webhooks", auth, requireFullPermission);
-  app.use("/webhooks/*", auth, requireFullPermission);
+  app.use("/webhooks", auth, requireFullPermission, rateLimit);
+  app.use("/webhooks/*", auth, requireFullPermission, rateLimit);
 
   app.route("/emails", createEmailsRouter(db, boss));
   app.route("/api-keys", createApiKeysRouter(db));

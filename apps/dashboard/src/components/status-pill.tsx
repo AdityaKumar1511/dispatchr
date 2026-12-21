@@ -7,7 +7,8 @@ export type EmailStatusType =
   | "bounced"
   | "complained"
   | "failed"
-  | "suppressed";
+  | "suppressed"
+  | "canceled";
 
 const STATUS_STYLES: Record<EmailStatusType, { dot: string; text: string; bg: string; border: string; label: string }> = {
   queued:     { dot: "bg-[var(--warning)]", text: "text-[#e7bf74]", bg: "bg-[rgba(229,162,61,0.10)]", border: "border-[rgba(229,162,61,0.28)]", label: "Queued" },
@@ -17,16 +18,18 @@ const STATUS_STYLES: Record<EmailStatusType, { dot: string; text: string; bg: st
   complained: { dot: "bg-[var(--danger)]",  text: "text-[#f08a8a]", bg: "bg-[rgba(224,98,98,0.10)]",  border: "border-[rgba(224,98,98,0.28)]",  label: "Complained" },
   failed:     { dot: "bg-[var(--danger)]",  text: "text-[#f08a8a]", bg: "bg-[rgba(224,98,98,0.10)]",  border: "border-[rgba(224,98,98,0.28)]",  label: "Failed" },
   suppressed: { dot: "bg-[#a0a0a0]",         text: "text-[#cfcfcf]", bg: "bg-[rgba(255,255,255,0.06)]", border: "border-[rgba(255,255,255,0.14)]", label: "Suppressed" },
+  canceled:   { dot: "bg-[#8a8a8a]",         text: "text-[#d2d2d2]", bg: "bg-[rgba(255,255,255,0.05)]", border: "border-[rgba(255,255,255,0.12)]", label: "Canceled" },
 };
 
-export function StatusPill({ status }: { status: EmailStatusType | string }) {
-  const style = STATUS_STYLES[(status as EmailStatusType)] ?? {
+export function StatusPill({ status, scheduled }: { status: EmailStatusType | string; scheduled?: boolean }) {
+  const base = STATUS_STYLES[(status as EmailStatusType)] ?? {
     dot: "bg-[#888]",
     text: "text-[#cfcfcf]",
     bg: "bg-[rgba(255,255,255,0.06)]",
     border: "border-[rgba(255,255,255,0.14)]",
     label: String(status),
   };
+  const style = scheduled && status === "queued" ? { ...base, label: "Scheduled" } : base;
 
   return (
     <span

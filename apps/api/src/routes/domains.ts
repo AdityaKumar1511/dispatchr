@@ -1,4 +1,4 @@
-import {
+﻿import {
   and,
   type Database,
   desc,
@@ -29,6 +29,15 @@ const createDomainSchema = z.object({
     .max(64)
     .default(process.env.AWS_REGION ?? "us-east-1"),
 });
+
+const patchDomainSchema = z
+  .object({
+    track_opens: z.boolean().optional(),
+    track_clicks: z.boolean().optional(),
+  })
+  .refine((v) => v.track_opens !== undefined || v.track_clicks !== undefined, {
+    message: "At least one of track_opens or track_clicks must be provided.",
+  });
 
 export interface DomainDnsRecordView {
   record: "DKIM" | "SPF" | "DMARC";
@@ -258,6 +267,47 @@ export function createDomainsRouter(db: Database, provider: EmailProvider) {
     return c.json(formatDomainResponse(row, [], provider.name));
   });
 
+  router.patch("/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!uuidSchema.safeParse(id).success) {
+      return jsonError(c, 404, "not_found", "Domain not found.");
+    }
+
+    let rawBody: unknown;
+    try {
+      rawBody = await c.req.json();
+    } catch {
+      return jsonError(c, 400, "validation_error", "Request body must be valid JSON.");
+    }
+
+    const parsed = patchDomainSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return jsonError(
+        c,
+        422,
+        "validation_error",
+        parsed.error.issues[0]?.message ?? "Invalid request payload.",
+      );
+    }
+
+    const team = c.get("team");
+    const updates: Partial<typeof domains.$inferInsert> = {};
+    if (parsed.data.track_opens !== undefined) updates.trackOpens = parsed.data.track_opens;
+    if (parsed.data.track_clicks !== undefined) updates.trackClicks = parsed.data.track_clicks;
+
+    const [updated] = await db
+      .update(domains)
+      .set(updates)
+      .where(and(eq(domains.id, id), eq(domains.teamId, team.id)))
+      .returning();
+
+    if (!updated) {
+      return jsonError(c, 404, "not_found", "Domain not found.");
+    }
+
+    return c.json(formatDomainResponse(updated, [], provider.name));
+  });
+
   router.delete("/:id", async (c) => {
     const id = c.req.param("id");
     if (!uuidSchema.safeParse(id).success) {
@@ -284,3 +334,4 @@ export function createDomainsRouter(db: Database, provider: EmailProvider) {
 
   return router;
 }
+

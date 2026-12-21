@@ -10,7 +10,9 @@ export type ResendErrorName =
   | "not_found"
   | "invalid_idempotency_key"
   | "method_not_allowed"
-  | "application_error";
+  | "application_error"
+  | "rate_limit_exceeded"
+  | "email_not_cancelable";
 
 export interface ResendErrorPayload {
   statusCode: number;

@@ -1,4 +1,4 @@
-import { and, domains, eq } from "@dispatchr/db";
+﻿import { and, domains, eq } from "@dispatchr/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { getDashboardContext } from "@/lib/session";
@@ -25,4 +25,56 @@ export async function DELETE(
   }
 
   return NextResponse.json({ deleted: true, id });
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> },
+) {
+  const ctx = await getDashboardContext();
+  if (!ctx) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { id } = await context.params;
+  let body: { track_opens?: unknown; track_clicks?: unknown };
+  try {
+    body = (await request.json()) as { track_opens?: unknown; track_clicks?: unknown };
+  } catch {
+    return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
+  }
+
+  const trackOpens = typeof body.track_opens === "boolean" ? body.track_opens : undefined;
+  const trackClicks = typeof body.track_clicks === "boolean" ? body.track_clicks : undefined;
+  if (trackOpens === undefined && trackClicks === undefined) {
+    return NextResponse.json(
+      { error: "Provide track_opens and/or track_clicks as booleans." },
+      { status: 422 },
+    );
+  }
+
+  const db = getDb();
+  const [updated] = await db
+    .update(domains)
+    .set({
+      ...(trackOpens !== undefined ? { trackOpens } : {}),
+      ...(trackClicks !== undefined ? { trackClicks } : {}),
+    })
+    .where(and(eq(domains.id, id), eq(domains.teamId, ctx.team.id)))
+    .returning();
+
+  if (!updated) {
+    return NextResponse.json({ error: "Domain not found." }, { status: 404 });
+  }
+
+  return NextResponse.json({
+    id: updated.id,
+    name: updated.name,
+    status: updated.status,
+    region: updated.region,
+    trackOpens: updated.trackOpens,
+    trackClicks: updated.trackClicks,
+    verifiedAt: updated.verifiedAt ? updated.verifiedAt.toISOString() : null,
+    createdAt: updated.createdAt.toISOString(),
+  });
 }

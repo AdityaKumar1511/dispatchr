@@ -46,3 +46,22 @@ pnpm tsx examples/webhook-receiver.ts
 Then use `http://localhost:4000/webhooks/dispatchr` as the endpoint URL in the dashboard. Failed deliveries can be replayed from the delivery log with **Resend**.
 
 `ALLOW_PRIVATE_WEBHOOKS=true` bypasses SSRF address blocking and is intended for local development only. Production defaults to `false`.
+
+## Tracking
+
+- Per-domain toggles: `track_opens` and `track_clicks` (dashboard Domains page or `PATCH /domains/:id`).
+- Open tracking: when enabled, the worker injects a 1x1 pixel (`/t/o/:emailId.gif`). Opens are recorded as approximate.
+- Click tracking: when enabled, http/https links are rewritten to `/t/c/:linkId`, stored in `tracked_links`, and redirected with a 302 only to stored http/https URLs.
+- Set `TRACKING_BASE_URL` to the public API base URL used in tracking links.
+
+## Scheduling and cancel
+
+- `POST /emails` accepts `scheduled_at` (ISO datetime). Scheduled emails are queued with a delayed send job.
+- `POST /emails/:id/cancel` cancels a scheduled email that is still queued.
+- The dashboard shows scheduled status and allows canceling scheduled queued emails.
+
+## Rate limiting
+
+- Per-API-key sliding-window limit backed by Postgres (`api_key_rate_limits`).
+- Exceeded requests return `429` with `Retry-After` and `X-RateLimit-*` headers.
+- Configure with `RATE_LIMIT_ENABLED`, `RATE_LIMIT_PER_API_KEY`, and `RATE_LIMIT_WINDOW_SECONDS`.
