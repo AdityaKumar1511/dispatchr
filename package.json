@@ -1,4 +1,4 @@
-{
+﻿{
   "name": "dispatchr",
   "version": "0.1.0",
   "private": true,
@@ -10,6 +10,7 @@
   },
   "scripts": {
     "build": "pnpm -r --sort build",
+    "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r --if-present test",
     "dev:api": "pnpm --filter @dispatchr/api dev",

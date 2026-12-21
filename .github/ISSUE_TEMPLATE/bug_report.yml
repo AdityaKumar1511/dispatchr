@@ -1,0 +1,58 @@
+﻿name: Bug report
+description: Report a bug in Dispatchr
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Please include enough detail to reproduce it.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: What did you expect, and what actually happened?
+      placeholder: Clear description of the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Include API requests, dashboard actions, or a minimal example.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: API/worker logs, webhook delivery errors, screenshots, etc.
+      render: text
+
+  - type: input
+    id: version
+    attributes:
+      label: Dispatchr version / commit
+      placeholder: e.g. 627f349
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: e.g. Windows 11 + Docker Desktop / Ubuntu 24.04 / Node 22
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I checked existing issues for duplicates.
+          required: false
+        - label: I included reproduction details/logs.
+          required: false
