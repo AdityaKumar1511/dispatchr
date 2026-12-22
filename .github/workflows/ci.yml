@@ -52,6 +52,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Build packages
+        run: pnpm --filter="./packages/*" build
+
       - name: Typecheck
         run: pnpm typecheck
 
