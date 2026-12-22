@@ -1,4 +1,4 @@
-﻿import { z } from "zod";
+import { z } from "zod";
 
 const MAX_RECIPIENTS = 50;
 const MAX_BODY_CHARS = 5 * 1024 * 1024; // 5 MB per html/text field

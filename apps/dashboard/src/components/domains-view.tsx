@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { Globe, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";

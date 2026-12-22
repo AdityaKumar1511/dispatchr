@@ -1,4 +1,4 @@
-﻿import { requireDashboardContext } from "@/lib/session";
+import { requireDashboardContext } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 

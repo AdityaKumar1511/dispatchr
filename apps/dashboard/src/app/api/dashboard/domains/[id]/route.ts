@@ -1,4 +1,4 @@
-﻿import { and, domains, eq } from "@dispatchr/db";
+import { and, domains, eq } from "@dispatchr/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { getDashboardContext } from "@/lib/session";

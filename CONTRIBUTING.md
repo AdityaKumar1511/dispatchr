@@ -1,4 +1,4 @@
-﻿# Contributing to Dispatchr
+# Contributing to Dispatchr
 
 Thanks for contributing.
 

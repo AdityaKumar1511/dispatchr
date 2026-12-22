@@ -1,4 +1,4 @@
-﻿import { and, eq } from "@dispatchr/db";
+import { and, eq } from "@dispatchr/db";
 import { emailEvents, emails } from "@dispatchr/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";

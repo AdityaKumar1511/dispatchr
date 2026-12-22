@@ -1,4 +1,4 @@
-﻿ALTER TYPE "email_status" ADD VALUE IF NOT EXISTS 'canceled';
+ALTER TYPE "email_status" ADD VALUE IF NOT EXISTS 'canceled';
 
 CREATE TABLE IF NOT EXISTS "tracked_links" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,

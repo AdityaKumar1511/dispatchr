@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { ArrowLeft, CheckCircle2, Clock, AlertCircle, ShieldBan } from "lucide-react";
 import Link from "next/link";

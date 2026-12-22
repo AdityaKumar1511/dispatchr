@@ -1,4 +1,4 @@
-﻿Self-hostable, Resend-compatible email API. Bring your own SMTP or SES. One docker compose up. Full logs, webhooks, and tracking, free forever.
+Self-hostable, Resend-compatible email API. Bring your own SMTP or SES. One docker compose up. Full logs, webhooks, and tracking, free forever.
 
 # Dispatchr
 
