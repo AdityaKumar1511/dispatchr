@@ -21,21 +21,21 @@ export default async function SettingsPage() {
   const awsRegion = process.env.AWS_REGION ?? "us-east-1";
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">Settings</h1>
-        <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+        <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">Settings</h1>
+        <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">
           Runtime configuration for this Dispatchr workspace.
         </p>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-          <div className="border-b border-[var(--border)] px-4 py-3">
+        <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+          <div className="border-b border-[var(--border)] px-6 py-4">
             <h2 className="text-[13px] font-medium text-[var(--text)]">Transport</h2>
             <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">How this instance delivers email.</p>
           </div>
-          <dl className="px-4">
+          <dl className="px-6">
             <Row label="Provider" value={provider} mono />
             <Row label="API base URL" value={apiBaseUrl} mono />
             <Row
@@ -47,12 +47,12 @@ export default async function SettingsPage() {
           </dl>
         </section>
 
-        <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-          <div className="border-b border-[var(--border)] px-4 py-3">
+        <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+          <div className="border-b border-[var(--border)] px-6 py-4">
             <h2 className="text-[13px] font-medium text-[var(--text)]">Workspace</h2>
             <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">Current workspace and operator.</p>
           </div>
-          <dl className="px-4">
+          <dl className="px-6">
             <Row label="Team name" value={ctx.team.name} />
             <Row label="Team slug" value={ctx.team.slug} mono />
             <Row label="Team ID" value={ctx.team.id} mono />
@@ -61,12 +61,12 @@ export default async function SettingsPage() {
         </section>
       </div>
 
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-        <div className="border-b border-[var(--border)] px-4 py-3">
+      <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+        <div className="border-b border-[var(--border)] px-6 py-4">
           <h2 className="text-[13px] font-medium text-[var(--text)]">API example</h2>
           <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">Send an email using the SDK.</p>
         </div>
-        <div className="p-4">
+        <div className="p-6">
           <pre className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-4 font-mono text-[12px] leading-relaxed text-[var(--text-muted)]">
 {`import { Dispatchr } from "@dispatchr/sdk";
 

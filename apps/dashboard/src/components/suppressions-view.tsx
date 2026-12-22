@@ -74,11 +74,11 @@ export function SuppressionsView() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">Suppressions</h1>
-          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+          <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">Suppressions</h1>
+          <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">
             Prevent sending to specific addresses. Suppressed recipients are skipped before delivery.
           </p>
         </div>
@@ -88,31 +88,31 @@ export function SuppressionsView() {
         </button>
       </div>
 
-      <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+      <div className="surface-card rounded-[16px] bg-[var(--bg)]">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
-                <th className="px-4 py-3 font-medium">Address</th>
-                <th className="px-4 py-3 font-medium">Reason</th>
-                <th className="px-4 py-3 font-medium">Created</th>
-                <th className="px-4 py-3 font-medium text-right">Actions</th>
+                <th className="px-5 py-4 font-medium">Address</th>
+                <th className="px-5 py-4 font-medium">Reason</th>
+                <th className="px-5 py-4 font-medium">Created</th>
+                <th className="px-5 py-4 font-medium text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-16 text-center text-[13px] text-[var(--text-muted)]">Loading suppressions...</td>
+                  <td colSpan={4} className="px-5 py-16 text-center text-[13px] text-[var(--text-muted)]">Loading suppressions...</td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={4} className="px-4 py-16 text-center">
+                  <td colSpan={4} className="px-5 py-16 text-center">
                     <div className="mx-auto max-w-sm">
                       <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--panel)]">
                         <ShieldBan className="h-4 w-4 text-[var(--text-muted)]" />
                       </div>
                       <p className="text-[13px] font-medium text-[var(--text)]">No suppressions</p>
-                      <p className="mt-1 text-[13px] text-[var(--text-muted)]">Add an address to block future deliveries to it.</p>
+                      <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">Add an address to block future deliveries to it.</p>
                       <button type="button" onClick={() => { setError(null); setOpen(true); }} className="ui-btn-primary mt-4">
                         <Plus className="h-3.5 w-3.5" />
                         Add suppression
@@ -123,10 +123,10 @@ export function SuppressionsView() {
               ) : (
                 rows.map((row) => (
                   <tr key={row.id} className="border-b border-[var(--border)] last:border-b-0 transition-colors hover:bg-[var(--panel)]">
-                    <td className="px-4 py-3 font-mono text-[12px] text-[var(--text)]">{row.address}</td>
-                    <td className="px-4 py-3 text-[13px] text-[var(--text-muted)]">{row.reason}</td>
-                    <td className="px-4 py-3"><RelativeTime value={row.createdAt} /></td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-5 py-4 font-mono text-[12px] text-[var(--text)]">{row.address}</td>
+                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">{row.reason}</td>
+                    <td className="px-5 py-4"><RelativeTime value={row.createdAt} /></td>
+                    <td className="px-5 py-4 text-right">
                       <button type="button" onClick={() => handleRemove(row.address)} className="ui-btn-danger">
                         <Trash2 className="h-3.5 w-3.5" />
                         Remove

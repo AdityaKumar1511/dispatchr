@@ -67,7 +67,7 @@ function TimelineIcon({ type }: { type: string }) {
 function MetaRow({ label, value, mono = false }: { label: string; value: React.ReactNode; mono?: boolean }) {
   if (value === null || value === undefined || value === "") return null;
   return (
-    <div className="grid grid-cols-[160px_minmax(0,1fr)] gap-4 border-b border-[var(--border)] py-2.5 last:border-b-0">
+    <div className="grid grid-cols-[180px_minmax(0,1fr)] gap-4 border-b border-[var(--border)] py-3.5 last:border-b-0">
       <dt className="text-[13px] text-[var(--text-muted)]">{label}</dt>
       <dd className={`min-w-0 text-[13px] text-[var(--text)] ${mono ? "font-mono text-[12px]" : ""}`}>{value}</dd>
     </div>
@@ -106,7 +106,7 @@ export function EmailDetailView({ id }: { id: string }) {
   if (error || !detail) {
     return (
       <div className="space-y-4">
-        <Link href="/emails" className="inline-flex items-center gap-2 text-[13px] text-[var(--text-muted)] hover:text-[var(--text)]">
+        <Link href="/dashboard/emails" className="inline-flex items-center gap-2 text-[13px] text-[var(--text-muted)] hover:text-[var(--text)]">
           <ArrowLeft className="h-4 w-4" /> Back to emails
         </Link>
         <div className="rounded-md border border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.08)] px-4 py-3 text-[13px] text-[#f0a0a0]">
@@ -117,9 +117,9 @@ export function EmailDetailView({ id }: { id: string }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div>
-        <Link href="/emails" className="inline-flex items-center gap-2 text-[13px] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">
+        <Link href="/dashboard/emails" className="inline-flex items-center gap-2 text-[14px] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">
           <ArrowLeft className="h-4 w-4" />
           Emails
         </Link>
@@ -127,7 +127,7 @@ export function EmailDetailView({ id }: { id: string }) {
         <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="truncate text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">
+              <h1 className="truncate text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">
                 {detail.subject}
               </h1>
               <StatusPill status={detail.status} />
@@ -145,12 +145,12 @@ export function EmailDetailView({ id }: { id: string }) {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-6">
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-            <div className="border-b border-[var(--border)] px-4 py-3">
+        <div className="space-y-8">
+          <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+            <div className="border-b border-[var(--border)] px-6 py-4">
               <h2 className="text-[13px] font-medium text-[var(--text)]">Details</h2>
             </div>
-            <dl className="px-4 py-1">
+            <dl className="px-6 py-2">
               <MetaRow label="From" value={detail.from} mono />
               <MetaRow label="To" value={detail.to.join(", ")} mono />
               {detail.cc && detail.cc.length > 0 ? <MetaRow label="CC" value={detail.cc.join(", ")} mono /> : null}
@@ -170,8 +170,8 @@ export function EmailDetailView({ id }: { id: string }) {
             </section>
           ) : null}
 
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-            <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+          <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+            <div className="flex items-center justify-between border-b border-[var(--border)] px-6 py-4">
               <h2 className="text-[13px] font-medium text-[var(--text)]">Preview</h2>
               <div className="inline-flex items-center rounded-md border border-[var(--border)] p-0.5">
                 <button
@@ -190,7 +190,7 @@ export function EmailDetailView({ id }: { id: string }) {
                 </button>
               </div>
             </div>
-            <div className="p-4">
+            <div className="p-6">
               {tab === "html" && detail.html ? (
                 <iframe
                   title={`Preview of ${detail.subject}`}
@@ -199,7 +199,7 @@ export function EmailDetailView({ id }: { id: string }) {
                   className="h-[420px] w-full rounded-md border border-[var(--border)] bg-white"
                 />
               ) : tab === "html" && !detail.html ? (
-                <div className="rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-10 text-center text-[13px] text-[var(--text-muted)]">
+                <div className="rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] px-6 py-20 text-center text-[13px] text-[var(--text-muted)]">
                   No HTML body.
                 </div>
               ) : (
@@ -210,11 +210,11 @@ export function EmailDetailView({ id }: { id: string }) {
             </div>
           </section>
 
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-            <div className="border-b border-[var(--border)] px-4 py-3">
+          <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+            <div className="border-b border-[var(--border)] px-6 py-4">
               <h2 className="text-[13px] font-medium text-[var(--text)]">Headers & metadata</h2>
             </div>
-            <div className="p-4">
+            <div className="p-6">
               <pre className="max-h-72 overflow-auto rounded-md border border-[var(--border)] bg-[var(--bg-subtle)] p-4 font-mono text-[12px] leading-relaxed text-[var(--text-muted)]">
                 {JSON.stringify(
                   {
@@ -231,11 +231,11 @@ export function EmailDetailView({ id }: { id: string }) {
         </div>
 
         <aside className="space-y-6">
-          <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-            <div className="border-b border-[var(--border)] px-4 py-3">
+          <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+            <div className="border-b border-[var(--border)] px-6 py-4">
               <h2 className="text-[13px] font-medium text-[var(--text)]">Events</h2>
             </div>
-            <div className="p-4">
+            <div className="p-6">
               {detail.events.length === 0 ? (
                 <p className="text-[13px] text-[var(--text-muted)]">No events yet.</p>
               ) : (

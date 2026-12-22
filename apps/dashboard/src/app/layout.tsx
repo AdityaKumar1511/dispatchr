@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import type { ReactNode } from "react";
+import { SITE } from "@/lib/site";
 import "./globals.css";
 
 const sans = Geist({
@@ -16,15 +17,32 @@ const mono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Dispatchr",
-  description:
-    "Self-hosted, Resend-compatible email infrastructure. Bring your own SES or SMTP.",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
+  title: {
+    default: `${SITE.name} — ${SITE.tagline}`,
+    template: `%s — ${SITE.name}`,
+  },
+  description: SITE.description,
+  openGraph: {
+    title: `${SITE.name} — ${SITE.tagline}`,
+    description: SITE.description,
+    siteName: SITE.name,
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE.name} — ${SITE.tagline}`,
+    description: SITE.description,
+  },
+  icons: {
+    icon: "/favicon.ico",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`dark ${sans.variable} ${mono.variable}`}>
-      <body className="bg-[var(--bg)] text-[var(--text)] antialiased">
+      <body className="site-bg bg-[var(--bg)] text-[var(--text)] antialiased">
         {children}
       </body>
     </html>

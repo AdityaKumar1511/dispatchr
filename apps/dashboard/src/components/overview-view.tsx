@@ -71,13 +71,13 @@ export function OverviewView() {
   const failedTotal = counts.failed + counts.bounced + counts.complained;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">Overview</h1>
-          <p className="mt-1 text-[13px] text-[var(--text-muted)]">Delivery volume and workspace status.</p>
+          <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">Overview</h1>
+          <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">Delivery volume and workspace status for your workspace.</p>
         </div>
-        <Link href="/emails" className="ui-btn-secondary">View emails</Link>
+        <Link href="/dashboard/emails" className="ui-btn-secondary">View emails</Link>
       </div>
 
       {error ? (
@@ -86,15 +86,15 @@ export function OverviewView() {
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         <MetricCard label="Sent" value={sentTotal} icon={<CheckCircle2 className="h-4 w-4 text-[var(--success)]" />} hint={counts.total > 0 ? `${Math.round((sentTotal / counts.total) * 100)}% of ${counts.total}` : "No emails yet"} />
         <MetricCard label="Failed" value={failedTotal} icon={<AlertTriangle className="h-4 w-4 text-[var(--danger)]" />} hint="Includes bounced and complained" />
         <MetricCard label="Suppressed" value={counts.suppressed} icon={<ShieldBan className="h-4 w-4 text-[var(--text-muted)]" />} hint="Blocked before delivery" />
         <MetricCard label="Queued" value={counts.queued} icon={<Clock className="h-4 w-4 text-[var(--warning)]" />} hint="Pending worker pickup" />
       </div>
 
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-        <div className="flex flex-col gap-2 border-b border-[var(--border)] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+        <div className="flex flex-col gap-2 border-b border-[var(--border)] px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 className="text-[13px] font-medium text-[var(--text)]">Last 7 days</h2>
             <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">Daily email volume (UTC).</p>
@@ -106,7 +106,7 @@ export function OverviewView() {
             <Legend color="bg-[var(--warning)]" label="Queued" />
           </div>
         </div>
-        <div className="p-4">
+        <div className="p-6">
           <div className="grid h-52 grid-cols-7 items-end gap-3">
             {series.length === 0 ? (
               <div className="col-span-7 flex h-full items-center justify-center text-[13px] text-[var(--text-muted)]">Loading...</div>
@@ -143,10 +143,10 @@ export function OverviewView() {
         </div>
       </section>
 
-      <div className="grid gap-4 md:grid-cols-3">
-        <ResourceCard href="/domains" icon={<Globe className="h-4 w-4" />} label="Domains" value={data?.resources.domains ?? 0} description="Manage sending domains and DNS records." />
-        <ResourceCard href="/api-keys" icon={<KeyRound className="h-4 w-4" />} label="API keys" value={data?.resources.apiKeys ?? 0} description="Create and manage API keys." />
-        <ResourceCard href="/suppressions" icon={<Mail className="h-4 w-4" />} label="Suppressions" value={data?.resources.suppressions ?? 0} description="Addresses blocked from receiving email." />
+      <div className="grid gap-6 md:grid-cols-3">
+        <ResourceCard href="/dashboard/domains" icon={<Globe className="h-4 w-4" />} label="Domains" value={data?.resources.domains ?? 0} description="Manage sending domains and DNS records." />
+        <ResourceCard href="/dashboard/api-keys" icon={<KeyRound className="h-4 w-4" />} label="API keys" value={data?.resources.apiKeys ?? 0} description="Create and manage API keys." />
+        <ResourceCard href="/dashboard/suppressions" icon={<Mail className="h-4 w-4" />} label="Suppressions" value={data?.resources.suppressions ?? 0} description="Addresses blocked from receiving email." />
       </div>
     </div>
   );
@@ -154,12 +154,12 @@ export function OverviewView() {
 
 function MetricCard({ label, value, icon, hint }: { label: string; value: number; icon: React.ReactNode; hint: string }) {
   return (
-    <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4">
+    <div className="surface-card rounded-[16px] bg-[var(--bg)] p-6">
       <div className="flex items-center justify-between gap-3">
         <span className="text-[13px] text-[var(--text-muted)]">{label}</span>
         {icon}
       </div>
-      <div className="mt-3 text-[28px] font-semibold tracking-[-0.02em] text-[var(--text)]">{value.toLocaleString()}</div>
+      <div className="mt-4 text-[30px] font-semibold tracking-[-0.02em] text-[var(--text)]">{value.toLocaleString()}</div>
       <div className="mt-1 text-[12px] text-[var(--text-muted)]">{hint}</div>
     </div>
   );
@@ -176,7 +176,7 @@ function Legend({ color, label }: { color: string; label: string }) {
 
 function ResourceCard({ href, icon, label, value, description }: { href: string; icon: React.ReactNode; label: string; value: number; description: string }) {
   return (
-    <Link href={href} className="rounded-lg border border-[var(--border)] bg-[var(--bg)] p-4 transition-colors hover:border-[var(--border-hover)] hover:bg-[var(--panel)]">
+    <Link href={href} className="surface-card lift rounded-[16px] bg-[var(--bg)] p-6 transition-colors hover:bg-[var(--surface)]">
       <div className="flex items-center justify-between gap-3">
         <span className="inline-flex items-center gap-2 text-[13px] font-medium text-[var(--text)]">
           <span className="text-[var(--text-muted)]">{icon}</span>

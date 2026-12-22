@@ -38,13 +38,13 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative z-10 w-full ${wide ? "max-w-2xl" : "max-w-lg"} rounded-lg border border-[var(--border)] bg-[#111112] shadow-2xl`}
+        className={`relative z-10 w-full ${wide ? "max-w-2xl" : "max-w-lg"} rounded-[16px] border border-[var(--border)] bg-[#0f0f13] shadow-[0_24px_80px_rgba(0,0,0,0.55)]`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-6 py-5">
           <div>
-            <h2 className="text-[14px] font-semibold text-[var(--text)]">{title}</h2>
+            <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--text)]">{title}</h2>
             {description ? (
-              <p className="mt-1 text-[13px] text-[var(--text-muted)]">{description}</p>
+              <p className="mt-1 text-[14px] leading-6 text-[var(--text-muted)]">{description}</p>
             ) : null}
           </div>
           <button
@@ -56,9 +56,9 @@ export function Modal({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="px-5 py-4">{children}</div>
+        <div className="px-6 py-5">{children}</div>
         {footer ? (
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] px-5 py-3">{footer}</div>
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] px-6 py-4">{footer}</div>
         ) : null}
       </div>
     </div>

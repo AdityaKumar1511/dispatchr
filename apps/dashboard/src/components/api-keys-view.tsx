@@ -104,11 +104,11 @@ export function ApiKeysView() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">API keys</h1>
-          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+          <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">API keys</h1>
+          <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">
             Create and manage API keys for authenticating requests.
           </p>
         </div>
@@ -118,34 +118,34 @@ export function ApiKeysView() {
         </button>
       </div>
 
-      <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+      <div className="surface-card rounded-[16px] bg-[var(--bg)]">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] border-collapse text-left">
+          <table className="w-full min-w-[920px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
-                <th className="px-4 py-3 font-medium">Name</th>
-                <th className="px-4 py-3 font-medium">Token</th>
-                <th className="px-4 py-3 font-medium">Permission</th>
-                <th className="px-4 py-3 font-medium">Domain</th>
-                <th className="px-4 py-3 font-medium">Last used</th>
-                <th className="px-4 py-3 font-medium">Created</th>
-                <th className="px-4 py-3 font-medium text-right">Actions</th>
+                <th className="px-5 py-4 font-medium">Name</th>
+                <th className="px-5 py-4 font-medium">Token</th>
+                <th className="px-5 py-4 font-medium">Permission</th>
+                <th className="px-5 py-4 font-medium">Domain</th>
+                <th className="px-5 py-4 font-medium">Last used</th>
+                <th className="px-5 py-4 font-medium">Created</th>
+                <th className="px-5 py-4 font-medium text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-16 text-center text-[13px] text-[var(--text-muted)]">Loading API keys...</td>
+                  <td colSpan={7} className="px-5 py-16 text-center text-[13px] text-[var(--text-muted)]">Loading API keys...</td>
                 </tr>
               ) : keys.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-16 text-center">
+                  <td colSpan={7} className="px-5 py-16 text-center">
                     <div className="mx-auto max-w-sm">
                       <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--panel)]">
                         <KeyRound className="h-4 w-4 text-[var(--text-muted)]" />
                       </div>
                       <p className="text-[13px] font-medium text-[var(--text)]">No API keys</p>
-                      <p className="mt-1 text-[13px] text-[var(--text-muted)]">Create an API key to authenticate requests.</p>
+                      <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">Create an API key to authenticate requests.</p>
                       <button type="button" onClick={() => { setError(null); setOpen(true); }} className="ui-btn-primary mt-4">
                         <Plus className="h-3.5 w-3.5" />
                         Create API key
@@ -156,17 +156,17 @@ export function ApiKeysView() {
               ) : (
                 keys.map((k) => (
                   <tr key={k.id} className="border-b border-[var(--border)] last:border-b-0 transition-colors hover:bg-[var(--panel)]">
-                    <td className="px-4 py-3 text-[13px] font-medium text-[var(--text)]">{k.name}</td>
-                    <td className="px-4 py-3 font-mono text-[12px] text-[var(--text-muted)]">{k.prefix}...</td>
-                    <td className="px-4 py-3 text-[13px] text-[var(--text-muted)]">
+                    <td className="px-5 py-4 text-[13px] font-medium text-[var(--text)]">{k.name}</td>
+                    <td className="px-5 py-4 font-mono text-[12px] text-[var(--text-muted)]">{k.prefix}...</td>
+                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">
                       {k.permission === "full" ? "Full access" : "Sending access"}
                     </td>
-                    <td className="px-4 py-3 text-[13px] text-[var(--text-muted)]">{k.domainName ?? "All domains"}</td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">{k.domainName ?? "All domains"}</td>
+                    <td className="px-5 py-4">
                       {k.lastUsedAt ? <RelativeTime value={k.lastUsedAt} /> : <span className="text-[13px] text-[var(--text-muted)]">Never</span>}
                     </td>
-                    <td className="px-4 py-3"><RelativeTime value={k.createdAt} /></td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-5 py-4"><RelativeTime value={k.createdAt} /></td>
+                    <td className="px-5 py-4 text-right">
                       <button type="button" onClick={() => handleDelete(k.id)} className="ui-btn-danger">
                         <Trash2 className="h-3.5 w-3.5" />
                         Revoke

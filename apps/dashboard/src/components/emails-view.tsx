@@ -141,7 +141,7 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
       });
       await fetchEmails();
       if (json.id) {
-        router.push(`/emails/${json.id}`);
+        router.push(`/dashboard/emails/${json.id}`);
       }
     } catch (err) {
       setTestBanner({
@@ -154,14 +154,14 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">Emails</h1>
+            <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">Emails</h1>
             <LiveDot label={polling ? "Live" : "Paused"} />
           </div>
-          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+          <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">
             View and inspect messages sent through this workspace.
           </p>
         </div>
@@ -216,8 +216,8 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
         </div>
       )}
 
-      <div className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-        <div className="flex flex-col gap-3 border-b border-[var(--border)] p-3 lg:flex-row lg:items-center">
+      <div className="surface-card rounded-[16px] bg-[var(--bg)]">
+        <div className="flex flex-col gap-3 border-b border-[var(--border)] p-4 lg:flex-row lg:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
@@ -265,7 +265,7 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
           </div>
         </div>
 
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-2.5 text-[12px] text-[var(--text-muted)]">
+        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-3 text-[13px] text-[var(--text-muted)]">
           <span>{total} {total === 1 ? "email" : "emails"}</span>
           {lastSyncedAt ? (
             <span className="font-mono text-[11px]">
@@ -275,26 +275,26 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] border-collapse text-left">
+          <table className="w-full min-w-[920px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
-                <th className="px-4 py-3 font-medium">To</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Subject</th>
-                <th className="px-4 py-3 font-medium">ID</th>
-                <th className="px-4 py-3 font-medium text-right">Sent</th>
+                <th className="px-5 py-4 font-medium">To</th>
+                <th className="px-5 py-4 font-medium">Status</th>
+                <th className="px-5 py-4 font-medium">Subject</th>
+                <th className="px-5 py-4 font-medium">ID</th>
+                <th className="px-5 py-4 font-medium text-right">Sent</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-16 text-center text-[13px] text-[var(--text-muted)]">
+                  <td colSpan={5} className="px-5 py-16 text-center text-[13px] text-[var(--text-muted)]">
                     Loading emails...
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-16 text-center">
+                  <td colSpan={5} className="px-5 py-16 text-center">
                     <div className="mx-auto max-w-sm">
                       <p className="text-[13px] text-[var(--text-muted)]">No emails found.</p>
                       <button
@@ -314,24 +314,24 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
                   return (
                     <tr
                       key={row.id}
-                      onClick={() => router.push(`/emails/${row.id}`)}
+                      onClick={() => router.push(`/dashboard/emails/${row.id}`)}
                       className={`cursor-pointer border-b border-[var(--border)] last:border-b-0 transition-colors hover:bg-[var(--panel)] ${
                         isNew ? "animate-row-in" : ""
                       }`}
                     >
-                      <td className="max-w-[260px] truncate px-4 py-3 text-[13px] text-[var(--text)]">
+                      <td className="max-w-[260px] truncate px-5 py-4 text-[13px] text-[var(--text)]">
                         {row.to.join(", ")}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3">
+                      <td className="whitespace-nowrap px-5 py-4">
                         <StatusPill status={row.status} />
                       </td>
-                      <td className="max-w-[320px] truncate px-4 py-3 text-[13px] text-[var(--text-muted)]">
+                      <td className="max-w-[320px] truncate px-5 py-4 text-[13px] text-[var(--text-muted)]">
                         <span className="text-[var(--text)]">{row.subject}</span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 font-mono text-[12px] text-[var(--text-muted)]">
                         {row.id}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-right">
+                      <td className="whitespace-nowrap px-5 py-4 text-right">
                         <RelativeTime value={row.createdAt} />
                       </td>
                     </tr>

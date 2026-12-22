@@ -224,11 +224,11 @@ export function WebhooksView() {
   const endpointById = new Map(endpoints.map((endpoint) => [endpoint.id, endpoint]));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-[20px] font-semibold tracking-[-0.01em] text-[var(--text)]">Webhooks</h1>
-          <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+          <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">Webhooks</h1>
+          <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">
             Receive signed HTTP callbacks when email events occur.
           </p>
         </div>
@@ -248,37 +248,37 @@ export function WebhooksView() {
         </div>
       ) : null}
 
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-        <div className="border-b border-[var(--border)] px-4 py-3">
+      <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+        <div className="border-b border-[var(--border)] px-5 py-4">
           <h2 className="text-[13px] font-medium text-[var(--text)]">Endpoints</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[820px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
-                <th className="px-4 py-3 font-medium">URL</th>
-                <th className="px-4 py-3 font-medium">Events</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Created</th>
-                <th className="px-4 py-3 font-medium">Actions</th>
+                <th className="px-5 py-4 font-medium">URL</th>
+                <th className="px-5 py-4 font-medium">Events</th>
+                <th className="px-5 py-4 font-medium">Status</th>
+                <th className="px-5 py-4 font-medium">Created</th>
+                <th className="px-5 py-4 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-10 text-center text-[13px] text-[var(--text-muted)]">
+                  <td colSpan={5} className="px-5 py-14 text-center text-[13px] text-[var(--text-muted)]">
                     Loading endpoints…
                   </td>
                 </tr>
               ) : endpoints.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-16 text-center">
+                  <td colSpan={5} className="px-5 py-16 text-center">
                     <div className="mx-auto max-w-sm">
                       <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--panel)]">
                         <Webhook className="h-4 w-4 text-[var(--text-muted)]" />
                       </div>
                       <p className="text-[13px] font-medium text-[var(--text)]">No endpoints</p>
-                      <p className="mt-1 text-[13px] text-[var(--text-muted)]">
+                      <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">
                         Add an endpoint to receive webhook events.
                       </p>
                     </div>
@@ -287,10 +287,10 @@ export function WebhooksView() {
               ) : (
                 endpoints.map((endpoint) => (
                   <tr key={endpoint.id} className="border-b border-[var(--border)] last:border-0">
-                    <td className="px-4 py-3 font-mono text-[12px] text-[var(--text)]">
+                    <td className="px-5 py-4 font-mono text-[12px] text-[var(--text)]">
                       {endpoint.url}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-4">
                       <div className="flex flex-wrap gap-1">
                         {endpoint.events.map((ev) => (
                           <span
@@ -302,7 +302,7 @@ export function WebhooksView() {
                         ))}
                       </div>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-4">
                       <button
                         type="button"
                         disabled={busyId === endpoint.id}
@@ -317,10 +317,10 @@ export function WebhooksView() {
                         {endpoint.active ? "Active" : "Paused"}
                       </button>
                     </td>
-                    <td className="px-4 py-3 text-[12px] text-[var(--text-muted)]">
+                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">
                       <RelativeTime value={endpoint.created_at} />
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-4">
                       <div className="flex items-center gap-1">
                         <button
                           type="button"
@@ -351,8 +351,8 @@ export function WebhooksView() {
         </div>
       </section>
 
-      <section className="rounded-lg border border-[var(--border)] bg-[var(--bg)]">
-        <div className="flex items-center justify-between border-b border-[var(--border)] px-4 py-3">
+      <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+        <div className="flex items-center justify-between border-b border-[var(--border)] px-5 py-4">
           <h2 className="text-[13px] font-medium text-[var(--text)]">Delivery log</h2>
           <button
             type="button"
@@ -367,36 +367,36 @@ export function WebhooksView() {
           <table className="w-full min-w-[980px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
-                <th className="px-4 py-3 font-medium">Created</th>
-                <th className="px-4 py-3 font-medium">Event</th>
-                <th className="px-4 py-3 font-medium">Endpoint</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Attempts</th>
-                <th className="px-4 py-3 font-medium">Response</th>
-                <th className="px-4 py-3 font-medium">Next retry</th>
-                <th className="px-4 py-3 font-medium">Actions</th>
+                <th className="px-5 py-4 font-medium">Created</th>
+                <th className="px-5 py-4 font-medium">Event</th>
+                <th className="px-5 py-4 font-medium">Endpoint</th>
+                <th className="px-5 py-4 font-medium">Status</th>
+                <th className="px-5 py-4 font-medium">Attempts</th>
+                <th className="px-5 py-4 font-medium">Response</th>
+                <th className="px-5 py-4 font-medium">Next retry</th>
+                <th className="px-5 py-4 font-medium">Actions</th>
               </tr>
             </thead>
             <tbody>
               {deliveries.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-14 text-center text-[13px] text-[var(--text-muted)]">
+                  <td colSpan={8} className="px-5 py-16 text-center text-[13px] text-[var(--text-muted)]">
                     No webhook deliveries yet.
                   </td>
                 </tr>
               ) : (
                 deliveries.map((delivery) => (
                   <tr key={delivery.id} className="border-b border-[var(--border)] last:border-0">
-                    <td className="px-4 py-3 text-[12px] text-[var(--text-muted)]">
+                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">
                       <RelativeTime value={delivery.created_at} />
                     </td>
-                    <td className="px-4 py-3 font-mono text-[12px] text-[var(--text)]">
+                    <td className="px-5 py-4 font-mono text-[12px] text-[var(--text)]">
                       {delivery.event_type}
                     </td>
-                    <td className="max-w-[260px] truncate px-4 py-3 font-mono text-[12px] text-[var(--text-muted)]">
+                    <td className="max-w-[260px] truncate px-5 py-4 font-mono text-[12px] text-[var(--text-muted)]">
                       {delivery.endpoint_url ?? endpointById.get(delivery.endpoint_id)?.url ?? delivery.endpoint_id}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-4">
                       <span className={`inline-flex rounded-full border px-2 py-0.5 text-[12px] ${deliveryStyle(delivery.status)}`}>
                         {delivery.status}
                       </span>
@@ -406,20 +406,20 @@ export function WebhooksView() {
                         </p>
                       ) : null}
                     </td>
-                    <td className="px-4 py-3 text-[12px] text-[var(--text-muted)]">
+                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">
                       {delivery.attempts}
                     </td>
-                    <td className="px-4 py-3 text-[12px] text-[var(--text-muted)]">
+                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">
                       {delivery.response_code ?? "—"}
                     </td>
-                    <td className="px-4 py-3 text-[12px] text-[var(--text-muted)]">
+                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">
                       {delivery.next_retry_at ? (
                         <RelativeTime value={delivery.next_retry_at} />
                       ) : (
                         "—"
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="px-5 py-4">
                       <button
                         type="button"
                         disabled={busyId === delivery.id}
