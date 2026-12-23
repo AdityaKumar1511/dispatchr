@@ -77,25 +77,26 @@ curl -X POST http://localhost:3001/emails \
 
 ```mermaid
 flowchart LR
-    Client[Your app / SDK / curl] -->|POST /emails + API key| API[Dispatchr API (Hono)]
-    Dashboard[Dashboard (Next.js)] -->|session auth| API
-    Dashboard -->|reads/writes| DB[(Postgres)]
+    Client["Your app / SDK / curl"] -->|"POST /emails + API key"| API["Dispatchr API (Hono)"]
+    Dashboard["Dashboard (Next.js)"] -->|"session auth"| API
+    Dashboard -->|"reads/writes"| DB[("Postgres")]
 
-    API -->|validate + store email| DB
-    API -->|enqueue send-email| Boss[pg-boss queue]
-    API -->|tracking routes /t/*| DB
+    API -->|"validate + store email"| DB
+    API -->|"enqueue send-email"| Boss["pg-boss queue"]
+    API -->|"tracking routes /t/*"| DB
 
-    Boss --> Worker[Worker]
-    Worker -->|render/inject tracking + send| Provider{Provider}
-    Provider --> SMTP[SMTP / Mailpit]
-    Provider --> SES[AWS SES]
+    Boss --> Worker["Worker"]
+    Worker -->|"render/inject tracking + send"| Provider{"Provider"}
+    Provider --> SMTP["SMTP / Mailpit"]
+    Provider --> SES["AWS SES"]
 
-    Worker -->|email_events + status| DB
-    Worker -->|enqueue deliver-webhook| Boss
-    Boss --> WebhookWorker[Webhook delivery]
-    WebhookWorker -->|signed POST| Endpoint[Your webhook endpoint]
-    WebhookWorker -->|delivery attempts| DB
+    Worker -->|"email_events + status"| DB
+    Worker -->|"enqueue deliver-webhook"| Boss
+    Boss --> WebhookWorker["Webhook delivery"]
+    WebhookWorker -->|"signed POST"| Endpoint["Your webhook endpoint"]
+    WebhookWorker -->|"delivery attempts"| DB
 ```
+
 
 ## Features
 
