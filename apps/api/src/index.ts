@@ -1,3 +1,4 @@
+import "./load-env.js";
 import { serve } from "@hono/node-server";
 import { createDb, getDatabaseUrl } from "@dispatchr/db";
 import { createEmailProvider } from "@dispatchr/providers";

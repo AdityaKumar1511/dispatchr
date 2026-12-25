@@ -154,14 +154,14 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">Emails</h1>
+          <div className="flex items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-[var(--text)]">Emails</h1>
             <LiveDot label={polling ? "Live" : "Paused"} />
           </div>
-          <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">
+          <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">
             View and inspect messages sent through this workspace.
           </p>
         </div>
@@ -201,8 +201,8 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
         <div
           className={`flex items-center justify-between rounded-md border px-3 py-2 text-[13px] ${
             testBanner.kind === "ok"
-              ? "border-[rgba(70,196,138,0.28)] bg-[rgba(70,196,138,0.08)] text-[#9be3c2]"
-              : "border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.08)] text-[#f0a0a0]"
+              ? "border-[rgba(47,122,89,0.26)] bg-[rgba(47,122,89,0.12)] text-[#225c42]"
+              : "border-[rgba(176,58,58,0.28)] bg-[rgba(176,58,58,0.08)] text-[#8e2828]"
           }`}
         >
           <span>{testBanner.text}</span>
@@ -216,10 +216,10 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
         </div>
       )}
 
-      <div className="surface-card rounded-[16px] bg-[var(--bg)]">
+      <div className="surface-card overflow-hidden">
         <div className="flex flex-col gap-3 border-b border-[var(--border)] p-4 lg:flex-row lg:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--text-muted)]" />
             <input
               type="text"
               value={q}
@@ -278,11 +278,11 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
           <table className="w-full min-w-[920px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
-                <th className="px-5 py-4 font-medium">To</th>
-                <th className="px-5 py-4 font-medium">Status</th>
-                <th className="px-5 py-4 font-medium">Subject</th>
-                <th className="px-5 py-4 font-medium">ID</th>
-                <th className="px-5 py-4 font-medium text-right">Sent</th>
+                <th className="px-4 py-2.5 font-medium">To</th>
+                <th className="px-4 py-2.5 font-medium">Status</th>
+                <th className="px-4 py-2.5 font-medium">Subject</th>
+                <th className="px-4 py-2.5 font-medium">ID</th>
+                <th className="px-4 py-2.5 font-medium text-right">Sent</th>
               </tr>
             </thead>
             <tbody>
@@ -319,19 +319,19 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
                         isNew ? "animate-row-in" : ""
                       }`}
                     >
-                      <td className="max-w-[260px] truncate px-5 py-4 text-[13px] text-[var(--text)]">
+                      <td className="max-w-[260px] truncate px-4 py-2.5 text-[13px] text-[var(--text)]">
                         {row.to.join(", ")}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4">
+                      <td className="whitespace-nowrap px-4 py-2.5">
                         <StatusPill status={row.status} />
                       </td>
-                      <td className="max-w-[320px] truncate px-5 py-4 text-[13px] text-[var(--text-muted)]">
+                      <td className="max-w-[320px] truncate px-4 py-2.5 text-[13px] text-[var(--text-muted)]">
                         <span className="text-[var(--text)]">{row.subject}</span>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 font-mono text-[12px] text-[var(--text-muted)]">
                         {row.id}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-right">
+                      <td className="whitespace-nowrap px-4 py-2.5 text-right">
                         <RelativeTime value={row.createdAt} />
                       </td>
                     </tr>

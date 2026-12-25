@@ -1,3 +1,4 @@
+import "./load-env.js";
 import { createDb, getDatabaseUrl } from "@dispatchr/db";
 import { createEmailProvider } from "@dispatchr/providers";
 import { type WebhookJobData } from "@dispatchr/webhooks";

@@ -205,7 +205,6 @@ describe("product features", () => {
   let provider: any;
 
   beforeEach(() => {
-    process.env.API_KEY_HASH_SECRET = "test-secret";
     process.env.ALLOW_UNVERIFIED_DOMAINS = "true";
     process.env.RATE_LIMIT_ENABLED = "false";
     state = {

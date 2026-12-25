@@ -16,7 +16,6 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@aws-sdk/client-sesv2": "^3.777.0",
     "nodemailer": "^6.10.0"
   },
   "devDependencies": {

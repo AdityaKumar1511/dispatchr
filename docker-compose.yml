@@ -40,18 +40,14 @@ services:
       PORT: ${PORT:-3001}
       HOST: 0.0.0.0
       DATABASE_URL: postgresql://${POSTGRES_USER:-dispatchr}:${POSTGRES_PASSWORD:-dispatchr}@postgres:5432/${POSTGRES_DB:-dispatchr}
-      ALLOW_UNVERIFIED_DOMAINS: ${ALLOW_UNVERIFIED_DOMAINS:-false}
+      ALLOW_UNVERIFIED_DOMAINS: ${ALLOW_UNVERIFIED_DOMAINS:-true}
       PROVIDER: ${PROVIDER:-smtp}
-      SMTP_HOST: ${DOCKER_SMTP_HOST:-mailpit}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_SECURE: ${SMTP_SECURE:-false}
-      AWS_REGION: ${AWS_REGION:-us-east-1}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      SES_CONFIGURATION_SET: ${SES_CONFIGURATION_SET:-}
-      ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-false}
+      ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-true}
       TRACKING_BASE_URL: ${TRACKING_BASE_URL:-http://localhost:3001}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       RATE_LIMIT_PER_API_KEY: ${RATE_LIMIT_PER_API_KEY:-100}
@@ -74,20 +70,42 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-dispatchr}:${POSTGRES_PASSWORD:-dispatchr}@postgres:5432/${POSTGRES_DB:-dispatchr}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
       PROVIDER: ${PROVIDER:-smtp}
-      SMTP_HOST: ${DOCKER_SMTP_HOST:-mailpit}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       SMTP_SECURE: ${SMTP_SECURE:-false}
-      AWS_REGION: ${AWS_REGION:-us-east-1}
-      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
-      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
-      SES_CONFIGURATION_SET: ${SES_CONFIGURATION_SET:-}
-      ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-false}
+      ALLOW_PRIVATE_WEBHOOKS: ${ALLOW_PRIVATE_WEBHOOKS:-true}
       TRACKING_BASE_URL: ${TRACKING_BASE_URL:-http://localhost:3001}
       RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
       RATE_LIMIT_PER_API_KEY: ${RATE_LIMIT_PER_API_KEY:-100}
       RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: apps/dashboard/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      HOSTNAME: 0.0.0.0
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dispatchr}:${POSTGRES_PASSWORD:-dispatchr}@postgres:5432/${POSTGRES_DB:-dispatchr}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dispatchr-dev-only-secret-change-in-production-32b}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      API_BASE_URL: http://api:3001
+      PROVIDER: ${PROVIDER:-smtp}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      ALLOW_UNVERIFIED_DOMAINS: ${ALLOW_UNVERIFIED_DOMAINS:-true}
+    ports:
+      - "3000:3000"
 
 volumes:
   postgres_data:

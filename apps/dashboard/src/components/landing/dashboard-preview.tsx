@@ -1,134 +1,115 @@
-﻿"use client";
+"use client";
+
+import { ArrowRight, Search } from "lucide-react";
+import { BrandMark } from "./navbar";
 
 const rows = [
-  { to: "alex@acme.com", status: "Delivered", subject: "Welcome to Acme", id: "eml_7k2m9p", time: "2 min ago", color: "#46c48a", bg: "rgba(70,196,138,0.10)", border: "rgba(70,196,138,0.25)" },
-  { to: "jordan@acme.com", status: "Sent", subject: "Your invoice is ready", id: "eml_3n8q1r", time: "8 min ago", color: "#46c48a", bg: "rgba(70,196,138,0.10)", border: "rgba(70,196,138,0.25)" },
-  { to: "sam@acme.com", status: "Queued", subject: "Password reset", id: "eml_9x4t2w", time: "just now", color: "#e5a23d", bg: "rgba(229,162,61,0.10)", border: "rgba(229,162,61,0.25)" },
-  { to: "taylor@acme.com", status: "Failed", subject: "Weekly report", id: "eml_1b6c5v", time: "1 hr ago", color: "#e06262", bg: "rgba(224,98,98,0.10)", border: "rgba(224,98,98,0.25)" },
-  { to: "morgan@acme.com", status: "Delivered", subject: "Verify your email", id: "eml_5h7j8k", time: "3 hr ago", color: "#46c48a", bg: "rgba(70,196,138,0.10)", border: "rgba(70,196,138,0.25)" },
+  { to: "alex@acme.com", status: "Delivered", subject: "Welcome to Acme", time: "2m", dot: "#1f9d6c", bg: "rgba(31,157,108,0.10)", text: "#1d7a56" },
+  { to: "jordan@acme.com", status: "Sent", subject: "Your invoice is ready", time: "8m", dot: "#2752e7", bg: "rgba(39,82,231,0.10)", text: "#1e42b8" },
+  { to: "sam@acme.com", status: "Queued", subject: "Password reset", time: "now", dot: "#c27d16", bg: "rgba(194,125,22,0.12)", text: "#8f5b0d" },
+  { to: "taylor@acme.com", status: "Failed", subject: "Weekly report", time: "1h", dot: "#d14343", bg: "rgba(209,67,67,0.10)", text: "#a12d2d" },
 ];
 
 export function DashboardPreview() {
   return (
-    <section className="section-pad scroll-mt-24">
+    <section className="section-fit scroll-mt-12 bg-white">
       <div className="container-page">
-        <div className="reveal mx-auto max-w-[700px] text-center" data-reveal>
+        <div className="reveal mx-auto max-w-[540px] text-center" data-reveal>
           <p className="section-kicker justify-center">The dashboard</p>
           <h2 className="section-heading">See every message. Know what happened.</h2>
           <p className="section-sub mx-auto">
-            A calm, real-time view of your emails, domains, keys, and webhooks —
-            running on your own machine.
+            A calm, real-time workspace for emails, domains, keys, and webhooks.
           </p>
         </div>
 
-        <div className="reveal mx-auto mt-14 max-w-[1040px]" data-reveal style={{ transitionDelay: "100ms" }}>
-          <div className="relative">
-            <div className="pointer-events-none absolute -inset-x-10 -top-10 bottom-10 -z-10 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(124,58,237,0.22),rgba(59,130,246,0.08)_40%,transparent_70%)] blur-2xl" />
-            <div className="dashboard-preview-frame overflow-hidden rounded-[20px] border border-[rgba(255,255,255,0.10)] bg-[#0b0b0f] shadow-[0_30px_100px_rgba(0,0,0,0.55)]">
-              <div className="flex items-center gap-2 border-b border-[var(--border)] bg-[rgba(255,255,255,0.02)] px-4 py-3">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]/80" />
-                <span className="ml-3 font-mono text-[12px] text-[var(--text-muted)]">localhost:3000/dashboard/emails</span>
+        <div className="reveal mx-auto mt-6 max-w-[920px]" data-reveal style={{ transitionDelay: "70ms" }}>
+          <div className="flex overflow-hidden rounded-[20px] border border-[#e5e8ee] bg-[#f7f8fa] shadow-[0_24px_60px_rgba(15,20,28,0.08)]">
+            {/* Clean sidebar */}
+            <div className="hidden w-[196px] shrink-0 border-r border-[#eaedf1] bg-[#f9fafc] p-3.5 md:block">
+              <div className="mb-4 flex items-center gap-1.5 px-1">
+                <BrandMark />
+                <span className="text-[13.5px] font-bold tracking-[-0.02em] text-[#0f141c]">dispatchr</span>
               </div>
-              <div className="flex min-h-[420px]">
-                <div className="hidden w-[200px] shrink-0 border-r border-[var(--border)] bg-[rgba(255,255,255,0.015)] p-4 md:block">
-                  <div className="mb-6 flex items-center gap-2 px-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-[6px] border border-[var(--border)] bg-[rgba(255,255,255,0.04)] font-mono text-[10px] text-[var(--text)]">D</span>
-                    <span className="text-[13px] font-medium text-[var(--text)]">Dispatchr</span>
+              <div className="mb-1 px-2 text-[9.5px] font-semibold uppercase tracking-[0.06em] text-[#8c95a4]">Overview</div>
+              <div className="space-y-0.5">
+                {[
+                  { label: "Dashboard", count: "340", active: true },
+                  { label: "Emails", count: "18", active: false },
+                  { label: "Domains", count: "3", active: false },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className={`flex items-center justify-between rounded-[9px] px-2.5 py-1.5 text-[11.5px] font-medium ${
+                      item.active ? "nav-pill-active" : "text-[#667080]"
+                    }`}
+                  >
+                    <span>{item.label}</span>
+                    <span className="ui-count-pill text-[9.5px]">{item.count}</span>
                   </div>
-                  <div className="space-y-1">
-                    {[
-                      { label: "Overview", active: false },
-                      { label: "Emails", active: true },
-                      { label: "Domains", active: false },
-                      { label: "API Keys", active: false },
-                      { label: "Webhooks", active: false },
-                    ].map((item) => (
-                      <div
-                        key={item.label}
-                        className={`relative rounded-[8px] px-3 py-2 text-[13px] ${item.active ? "bg-[rgba(124,58,237,0.12)] text-[var(--text)]" : "text-[var(--text-muted)]"}`}
-                      >
-                        {item.active && <span className="absolute left-0 top-2 bottom-2 w-[2px] rounded-full bg-[#a78bfa]" />}
-                        <span className={item.active ? "ml-1" : ""}>{item.label}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-                <div className="min-w-0 flex-1 p-5 sm:p-6">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-3">
-                        <h3 className="text-[18px] font-semibold tracking-[-0.01em] text-[var(--text)]">Emails</h3>
-                        <span className="inline-flex items-center gap-2 text-[12px] text-[var(--text-muted)]">
-                          <span className="relative flex h-2 w-2">
-                            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--success)] opacity-60" />
-                            <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--success)]" />
-                          </span>
-                          Live
-                        </span>
-                      </div>
-                      <p className="mt-1 text-[13px] text-[var(--text-muted)]">View and inspect messages sent through this workspace.</p>
-                    </div>
-                    <div className="hidden h-9 items-center rounded-[9px] bg-[#fafafa] px-4 text-[13px] font-medium text-[#0a0a0a] sm:inline-flex">
-                      Send test email
-                    </div>
-                  </div>
+                ))}
+              </div>
+            </div>
 
-                  <div className="mt-6 overflow-hidden rounded-[12px] border border-[var(--border)]">
-                    <div className="grid grid-cols-[minmax(0,1.1fr)_110px_minmax(0,1.2fr)_120px_90px] gap-4 border-b border-[var(--border)] bg-[rgba(255,255,255,0.02)] px-4 py-3 text-[12px] text-[var(--text-muted)]">
-                      <div>To</div>
-                      <div>Status</div>
-                      <div>Subject</div>
-                      <div className="hidden sm:block">ID</div>
-                      <div className="text-right">Sent</div>
-                    </div>
-                    {rows.map((row) => (
-                      <div key={row.id} className="grid grid-cols-[minmax(0,1.1fr)_110px_minmax(0,1.2fr)_120px_90px] items-center gap-4 border-b border-[var(--border)] px-4 py-3.5 text-[13px] last:border-b-0">
-                        <div className="truncate text-[var(--text)]">{row.to}</div>
-                        <div>
-                          <span
-                            className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium"
-                            style={{ color: row.color, background: row.bg, borderColor: row.border }}
-                          >
-                            <span className="h-1.5 w-1.5 rounded-full" style={{ background: row.color }} />
-                            {row.status}
-                          </span>
-                        </div>
-                        <div className="truncate text-[var(--text-muted)]">{row.subject}</div>
-                        <div className="hidden truncate font-mono text-[12px] text-[#71717a] sm:block">{row.id}</div>
-                        <div className="text-right text-[13px] text-[var(--text-muted)]">{row.time}</div>
-                      </div>
-                    ))}
+            {/* Right content */}
+            <div className="min-w-0 flex-1 bg-white p-4 sm:p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="text-[18px] font-bold tracking-[-0.025em] text-[#0f141c]">Dashboard</h3>
+                  <p className="text-[11px] text-[#667080]">All your deliveries and events in one place.</p>
+                </div>
+                <span className="ui-btn-primary h-7 px-3 text-[11px]">Send test</span>
+              </div>
+
+              <div className="mt-3.5 flex items-end justify-between gap-3 rounded-[14px] border border-[#eaedf1] bg-[#f8f9fc] p-4">
+                <div>
+                  <div className="text-[11.5px] font-medium text-[#667080]">Deliveries</div>
+                  <div className="mt-1 flex items-baseline gap-2.5">
+                    <span className="text-[36px] font-bold leading-none tracking-[-0.04em] text-[#0f141c]">
+                      340
+                    </span>
+                    <span className="ui-badge-mint">↑ 98.4%</span>
                   </div>
                 </div>
+                <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[#dce1e8] bg-white px-3 text-[11px] font-medium text-[#0f141c]">
+                  See Report <ArrowRight className="h-3 w-3" />
+                </span>
+              </div>
+
+              <div className="mt-4 flex items-center justify-between gap-3 border-b border-[#eaedf1]">
+                <div className="flex items-center gap-4 text-[11.5px] font-medium">
+                  <span className="border-b-2 border-[#0f141c] pb-1.5 text-[#0f141c]">Emails</span>
+                  <span className="pb-1.5 text-[#8c95a4]">Events</span>
+                  <span className="pb-1.5 text-[#8c95a4]">Webhooks</span>
+                </div>
+                <div className="mb-1 hidden items-center gap-1.5 rounded-full border border-[#eaedf1] bg-[#f6f7f9] px-2.5 py-1 text-[10.5px] text-[#8c95a4] sm:flex">
+                  <Search className="h-3 w-3" />
+                  <span>Search...</span>
+                </div>
+              </div>
+
+              <div className="mt-2.5 overflow-hidden rounded-[12px] border border-[#eaedf1]">
+                {rows.map((row) => (
+                  <div
+                    key={row.to}
+                    className="grid grid-cols-[minmax(0,1fr)_82px_minmax(0,1fr)_40px] items-center gap-3 border-b border-[#f0f2f5] px-3 py-2 text-[11.5px] last:border-b-0"
+                  >
+                    <span className="truncate font-medium text-[#0f141c]">{row.to}</span>
+                    <span
+                      className="inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium"
+                      style={{ background: row.bg, color: row.text }}
+                    >
+                      <span className="h-1.5 w-1.5 rounded-full" style={{ background: row.dot }} />
+                      {row.status}
+                    </span>
+                    <span className="truncate text-[#667080]">{row.subject}</span>
+                    <span className="text-right font-mono text-[10.5px] text-[#8c95a4]">{row.time}</span>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
         </div>
       </div>
-
-      <style jsx>{`
-        .dashboard-preview-frame {
-          transform: perspective(1600px) rotateX(6deg);
-          transform-origin: center top;
-          transition: transform 500ms cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        .dashboard-preview-frame:hover {
-          transform: perspective(1600px) rotateX(0deg);
-        }
-        @media (max-width: 768px) {
-          .dashboard-preview-frame {
-            transform: none;
-          }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .dashboard-preview-frame {
-            transform: none !important;
-            transition: none !important;
-          }
-        }
-      `}</style>
     </section>
   );
 }

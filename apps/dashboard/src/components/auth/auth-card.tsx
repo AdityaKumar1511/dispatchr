@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
+import { BrandMark } from "@/components/landing/navbar";
 
 type Mode = "signin" | "signup";
 
@@ -55,46 +56,43 @@ export function AuthCard({ initialMode }: { initialMode: Mode }) {
   }
 
   return (
-    <main className="relative flex min-h-screen items-center justify-center px-6 py-16">
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[420px] bg-[radial-gradient(ellipse_55%_60%_at_50%_0%,rgba(124,58,237,0.20),rgba(59,130,246,0.08)_40%,transparent_75%)]" />
-      <div className="relative w-full max-w-[440px]">
-        <div className="mb-10 text-center">
-          <Link href="/" className="inline-flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-[10px] border border-[var(--border-hover)] bg-[var(--surface)] font-mono text-[13px] font-semibold text-[var(--text)]">
-              D
-            </span>
-            <span className="text-[18px] font-semibold tracking-[-0.02em] text-[var(--text)]">
-              Dispatchr
+    <main className="flex min-h-screen items-center justify-center bg-[#f6f7f9] px-5 py-8">
+      <div className="w-full max-w-[380px]">
+        <div className="mb-5 text-center">
+          <Link href="/" className="inline-flex items-center gap-2">
+            <BrandMark />
+            <span className="text-[17px] font-bold tracking-[-0.03em] text-[#0f141c]">
+              dispatchr
             </span>
           </Link>
         </div>
 
-        <div className="surface-card p-8 sm:p-10">
-          <div className="mb-8">
-            <p className="mb-3 text-[12px] font-medium uppercase tracking-[0.12em] text-[#b7a6ff]">
+        <div className="surface-card p-6">
+          <div className="mb-4">
+            <p className="text-[10.5px] font-semibold uppercase tracking-[0.08em] text-[var(--accent)]">
               {mode === "signin" ? "Welcome back" : "Get started"}
             </p>
-            <h1 className="text-[28px] font-semibold tracking-[-0.02em] text-[var(--text)]">
+            <h1 className="mt-1 text-[20px] font-bold tracking-[-0.025em] text-[#0f141c]">
               {mode === "signin" ? "Sign in to Dispatchr" : "Create your workspace"}
             </h1>
-            <p className="mt-3 text-[15px] leading-7 text-[var(--text-muted)]">
+            <p className="mt-1 text-[12.5px] text-[#667080]">
               {mode === "signin"
-                ? "Enter your credentials to access the dashboard."
-                : "Create an account to set up your self-hosted workspace."}
+                ? "Enter your credentials to open the dashboard."
+                : "Create an account for your self-hosted workspace."}
             </p>
           </div>
 
-          <div className="mb-6 grid grid-cols-2 gap-1 rounded-[12px] border border-[var(--border)] bg-[rgba(255,255,255,0.03)] p-1">
+          <div className="mb-4 grid grid-cols-2 gap-1 rounded-full border border-[#eaedf1] bg-[#f4f6f9] p-1">
             <button
               type="button"
               onClick={() => {
                 setMode("signin");
                 setError(null);
               }}
-              className={`rounded-[9px] px-3 py-2.5 text-[14px] font-medium transition-colors ${
+              className={`rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition-all ${
                 mode === "signin"
-                  ? "bg-[var(--surface-hover)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
+                  ? "bg-white text-[#0f141c] shadow-sm"
+                  : "text-[#667080] hover:text-[#0f141c]"
               }`}
             >
               Sign in
@@ -105,17 +103,17 @@ export function AuthCard({ initialMode }: { initialMode: Mode }) {
                 setMode("signup");
                 setError(null);
               }}
-              className={`rounded-[9px] px-3 py-2.5 text-[14px] font-medium transition-colors ${
+              className={`rounded-full px-2.5 py-1.5 text-[12.5px] font-medium transition-all ${
                 mode === "signup"
-                  ? "bg-[var(--surface-hover)] text-[var(--text)] shadow-[inset_0_0_0_1px_var(--border)]"
-                  : "text-[var(--text-muted)] hover:text-[var(--text)]"
+                  ? "bg-white text-[#0f141c] shadow-sm"
+                  : "text-[#667080] hover:text-[#0f141c]"
               }`}
             >
               Create account
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             {mode === "signup" && (
               <div>
                 <label htmlFor="name" className="ui-label">
@@ -168,12 +166,12 @@ export function AuthCard({ initialMode }: { initialMode: Mode }) {
             </div>
 
             {error && (
-              <div className="rounded-[10px] border border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.08)] px-4 py-3 text-[14px] text-[#f0a0a0]">
+              <div className="rounded-[10px] border border-[rgba(209,67,67,0.25)] bg-[rgba(209,67,67,0.08)] px-3 py-2 text-[12px] text-[#a12d2d]">
                 {error}
               </div>
             )}
 
-            <button type="submit" disabled={loading} className="ui-btn-primary h-11 w-full rounded-[10px] text-[15px]">
+            <button type="submit" disabled={loading} className="ui-btn-primary h-9 w-full text-[13px]">
               {loading
                 ? "Please wait..."
                 : mode === "signin"
@@ -181,16 +179,10 @@ export function AuthCard({ initialMode }: { initialMode: Mode }) {
                   : "Create workspace"}
             </button>
           </form>
-
-          <p className="mt-6 text-[13px] leading-6 text-[var(--text-muted)]">
-            {mode === "signup"
-              ? "A workspace will be created for your domains, API keys, and logs."
-              : "Self-hosted email infrastructure for your applications."}
-          </p>
         </div>
 
-        <p className="mt-8 text-center text-[13px] text-[var(--text-muted)]">
-          <Link href="/" className="transition-colors hover:text-[var(--text)]">
+        <p className="mt-4 text-center text-[12px] text-[#667080]">
+          <Link href="/" className="transition-colors hover:text-[#0f141c]">
             ← Back to home
           </Link>
         </p>

@@ -1,51 +1,57 @@
-﻿"use client";
+"use client";
 
 import { ArrowUpRight, KeyRound, Mail, Server, ShieldBan, Webhook } from "lucide-react";
 
 const features = [
   {
     icon: ArrowUpRight,
+    tint: "#2752e7",
+    bg: "rgba(39,82,231,0.09)",
     title: "Resend-compatible API",
-    description:
-      "Drop-in `/emails` endpoint your existing code already understands.",
+    description: "Drop-in `/emails` endpoint your existing code already understands.",
   },
   {
     icon: Mail,
+    tint: "#c96f4b",
+    bg: "rgba(201,111,75,0.11)",
     title: "Live email logs",
-    description:
-      "Inspect status, content, headers, and delivery events for every message.",
+    description: "Inspect status, content, headers, and delivery events per message.",
   },
   {
     icon: Webhook,
-    title: "Signed webhooks with retries",
-    description:
-      "HMAC-signed events, delivery logs, and replay when your endpoint misses one.",
+    tint: "#6e8f4e",
+    bg: "rgba(143,176,112,0.16)",
+    title: "Signed webhooks & retries",
+    description: "HMAC-signed events, delivery logs, and one-click replay.",
   },
   {
     icon: KeyRound,
-    title: "API keys, hashed",
-    description:
-      "Scoped keys stored as hashes and shown only once when you create them.",
+    tint: "#0f141c",
+    bg: "rgba(15,20,28,0.07)",
+    title: "Hashed API keys",
+    description: "Scoped keys stored as SHA-256 hashes and shown once on creation.",
   },
   {
     icon: ShieldBan,
+    tint: "#b84d4d",
+    bg: "rgba(184,77,77,0.10)",
     title: "Suppression list",
-    description:
-      "Block bounces, complaints, or manual addresses before they get sent again.",
+    description: "Block bounces, complaints, or manual addresses before sending.",
   },
   {
     icon: Server,
-    title: "Bring your own provider",
-    description:
-      "Send through SMTP or AWS SES behind the same provider interface.",
+    tint: "#1f9d6c",
+    bg: "rgba(31,157,108,0.10)",
+    title: "Bring your own SMTP",
+    description: "Works with Mailpit locally or any relay — Brevo, Resend, or Gmail.",
   },
 ];
 
 export function Features() {
   return (
-    <section id="features" className="section-pad scroll-mt-24">
+    <section id="features" className="section-fit scroll-mt-12 bg-white">
       <div className="container-page">
-        <div className="reveal max-w-[680px]" data-reveal>
+        <div className="reveal max-w-[540px]" data-reveal>
           <p className="section-kicker">Features</p>
           <h2 className="section-heading">The email basics, done properly.</h2>
           <p className="section-sub">
@@ -54,23 +60,26 @@ export function Features() {
           </p>
         </div>
 
-        <div className="mt-14 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-7 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {features.map((f, i) => {
             const Icon = f.icon;
             return (
               <div
                 key={f.title}
-                className="reveal surface-card lift p-7"
+                className="reveal surface-card lift p-5"
                 data-reveal
-                style={{ transitionDelay: `${i * 60}ms` }}
+                style={{ transitionDelay: `${i * 40}ms` }}
               >
-                <div className="flex h-11 w-11 items-center justify-center rounded-[12px] border border-[rgba(124,58,237,0.22)] bg-[rgba(124,58,237,0.10)] text-[#c4b5fd]">
-                  <Icon className="h-5 w-5" strokeWidth={1.7} />
+                <div
+                  className="flex h-9 w-9 items-center justify-center rounded-[11px]"
+                  style={{ background: f.bg, color: f.tint }}
+                >
+                  <Icon className="h-4 w-4" strokeWidth={1.8} />
                 </div>
-                <h3 className="mt-5 text-[18px] font-semibold tracking-[-0.01em] text-[var(--text)]">
+                <h3 className="mt-3.5 text-[14px] font-semibold tracking-[-0.015em] text-[#0f141c]">
                   {f.title}
                 </h3>
-                <p className="mt-3 text-[15px] leading-7 text-[var(--text-muted)]">
+                <p className="mt-1.5 text-[12.5px] leading-[1.55] text-[#667080]">
                   {f.description}
                 </p>
               </div>

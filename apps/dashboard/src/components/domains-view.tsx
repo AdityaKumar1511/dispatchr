@@ -19,9 +19,9 @@ interface DomainItem {
 
 function DomainStatus({ status }: { status: DomainItem["status"] }) {
   const styles = {
-    verified: "border-[rgba(70,196,138,0.28)] bg-[rgba(70,196,138,0.10)] text-[#7dd9af]",
-    pending: "border-[rgba(229,162,61,0.28)] bg-[rgba(229,162,61,0.10)] text-[#e7bf74]",
-    failed: "border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.10)] text-[#f08a8a]",
+    verified: "border-[rgba(47,122,89,0.26)] bg-[rgba(47,122,89,0.12)] text-[#225c42]",
+    pending: "border-[rgba(196,132,29,0.28)] bg-[rgba(196,132,29,0.14)] text-[#7d500d]",
+    failed: "border-[rgba(176,58,58,0.25)] bg-[rgba(176,58,58,0.10)] text-[#8e2828]",
   } as const;
   return (
     <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-medium capitalize transition-colors duration-200 ${styles[status]}`}>
@@ -91,12 +91,12 @@ export function DomainsView() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">Domains</h1>
-          <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">
-            Add and verify domains to send emails. Provider: <span className="font-mono text-[12px] text-[var(--text)]">{provider}</span>
+          <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-[var(--text)]">Domains</h1>
+          <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">
+            Add and verify domains to send emails. Provider: <span className="font-mono text-[11.5px] text-[var(--text)]">{provider}</span>
           </p>
         </div>
         <button type="button" onClick={() => { setError(null); setOpen(true); }} className="ui-btn-primary">
@@ -105,16 +105,16 @@ export function DomainsView() {
         </button>
       </div>
 
-      <div className="surface-card rounded-[16px] bg-[var(--bg)]">
+      <div className="surface-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
-                <th className="px-5 py-4 font-medium">Domain</th>
-                <th className="px-5 py-4 font-medium">Status</th>
-                <th className="px-5 py-4 font-medium">Region</th>
-                <th className="px-5 py-4 font-medium">Added</th>
-                <th className="px-5 py-4 font-medium text-right">Actions</th>
+                <th className="px-4 py-2.5 font-medium">Domain</th>
+                <th className="px-4 py-2.5 font-medium">Status</th>
+                <th className="px-4 py-2.5 font-medium">Region</th>
+                <th className="px-4 py-2.5 font-medium">Added</th>
+                <th className="px-4 py-2.5 font-medium text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -147,16 +147,16 @@ export function DomainsView() {
                       onClick={() => setExpandedId(expanded ? null : domain.id)}
                       className="cursor-pointer border-b border-[var(--border)] transition-colors hover:bg-[var(--panel)]"
                     >
-                      <td className="px-5 py-4 text-[13px] text-[var(--text)]">
+                      <td className="px-4 py-2.5 text-[13px] text-[var(--text)]">
                         <div className="flex items-center gap-2.5">
                           <Globe className="h-4 w-4 text-[var(--text-muted)]" strokeWidth={1.75} />
                           <span className="font-medium">{domain.name}</span>
                         </div>
                       </td>
-                      <td className="px-5 py-4"><DomainStatus status={domain.status} /></td>
-                      <td className="px-5 py-4 font-mono text-[12px] text-[var(--text-muted)]">{domain.region}</td>
-                      <td className="px-5 py-4"><RelativeTime value={domain.createdAt} /></td>
-                      <td className="px-5 py-4 text-right">
+                      <td className="px-4 py-2.5"><DomainStatus status={domain.status} /></td>
+                      <td className="px-4 py-2.5 font-mono text-[12px] text-[var(--text-muted)]">{domain.region}</td>
+                      <td className="px-4 py-2.5"><RelativeTime value={domain.createdAt} /></td>
+                      <td className="px-4 py-2.5 text-right">
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); handleDelete(domain.id); }}
@@ -178,13 +178,13 @@ export function DomainsView() {
                               <p className="text-[13px] font-medium text-[var(--text)]">DNS records</p>
                               <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                                 {provider === "smtp"
-                                  ? "Domains are marked verified in SMTP mode. These records are shown for SES readiness."
+                                  ? "Domains are marked verified in SMTP mode. Configure SPF, DKIM, and DMARC with your SMTP relay for best deliverability."
                                   : "Add these records to your DNS provider to verify the domain."}
                               </p>
                             </div>
                             <span className="font-mono text-[11px] text-[var(--text-muted)]">{domain.id}</span>
                           </div>
-                          <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--bg)]">
+                          <div className="overflow-x-auto rounded-[10px] border border-[var(--border)] bg-white">
                             <table className="w-full min-w-[680px] border-collapse text-left">
                               <thead>
                                 <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
@@ -212,7 +212,7 @@ export function DomainsView() {
                                     </td>
                                     <td className="px-4 py-3 text-[12px] text-[var(--text-muted)]">
                                       {rec.record}
-                                      {rec.informational ? <span className="ml-2 text-[11px] text-[#b9a06a]">(info)</span> : null}
+                                      {rec.informational ? <span className="ml-2 text-[11px] text-[#8a6523]">(info)</span> : null}
                                     </td>
                                   </tr>
                                 ))}
@@ -265,7 +265,7 @@ export function DomainsView() {
             </p>
           </div>
           {error ? (
-            <div className="rounded-md border border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.08)] px-3 py-2 text-[13px] text-[#f0a0a0]">
+            <div className="rounded-[9px] border border-[rgba(176,58,58,0.28)] bg-[rgba(176,58,58,0.08)] px-3 py-2 text-[12px] text-[#8e2828]">
               {error}
             </div>
           ) : null}

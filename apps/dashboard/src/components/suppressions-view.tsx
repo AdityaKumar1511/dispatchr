@@ -74,11 +74,11 @@ export function SuppressionsView() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">Suppressions</h1>
-          <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">
+          <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-[var(--text)]">Suppressions</h1>
+          <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">
             Prevent sending to specific addresses. Suppressed recipients are skipped before delivery.
           </p>
         </div>
@@ -88,15 +88,15 @@ export function SuppressionsView() {
         </button>
       </div>
 
-      <div className="surface-card rounded-[16px] bg-[var(--bg)]">
+      <div className="surface-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[680px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
-                <th className="px-5 py-4 font-medium">Address</th>
-                <th className="px-5 py-4 font-medium">Reason</th>
-                <th className="px-5 py-4 font-medium">Created</th>
-                <th className="px-5 py-4 font-medium text-right">Actions</th>
+                <th className="px-4 py-2.5 font-medium">Address</th>
+                <th className="px-4 py-2.5 font-medium">Reason</th>
+                <th className="px-4 py-2.5 font-medium">Created</th>
+                <th className="px-4 py-2.5 font-medium text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -123,10 +123,10 @@ export function SuppressionsView() {
               ) : (
                 rows.map((row) => (
                   <tr key={row.id} className="border-b border-[var(--border)] last:border-b-0 transition-colors hover:bg-[var(--panel)]">
-                    <td className="px-5 py-4 font-mono text-[12px] text-[var(--text)]">{row.address}</td>
-                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">{row.reason}</td>
-                    <td className="px-5 py-4"><RelativeTime value={row.createdAt} /></td>
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-4 py-2.5 font-mono text-[12px] text-[var(--text)]">{row.address}</td>
+                    <td className="px-4 py-2.5 text-[13px] text-[var(--text-muted)]">{row.reason}</td>
+                    <td className="px-4 py-2.5"><RelativeTime value={row.createdAt} /></td>
+                    <td className="px-4 py-2.5 text-right">
                       <button type="button" onClick={() => handleRemove(row.address)} className="ui-btn-danger">
                         <Trash2 className="h-3.5 w-3.5" />
                         Remove
@@ -182,7 +182,7 @@ export function SuppressionsView() {
             <p className="mt-2 text-[12px] text-[var(--text-muted)]">Examples: manual, hard_bounce, complaint.</p>
           </div>
           {error ? (
-            <div className="rounded-md border border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.08)] px-3 py-2 text-[13px] text-[#f0a0a0]">
+            <div className="rounded-[9px] border border-[rgba(176,58,58,0.28)] bg-[rgba(176,58,58,0.08)] px-3 py-2 text-[12px] text-[#8e2828]">
               {error}
             </div>
           ) : null}

@@ -27,7 +27,7 @@ const createDomainSchema = z.object({
     .trim()
     .min(1)
     .max(64)
-    .default(process.env.AWS_REGION ?? "us-east-1"),
+    .default("smtp"),
 });
 
 const patchDomainSchema = z
@@ -76,7 +76,7 @@ export function buildDomainDnsRecords(
         record: "DKIM",
         type: "CNAME",
         name: `${token}._domainkey.${domainName}`,
-        value: `${token}.dkim.amazonses.com`,
+        value: `${token}._domainkey.${domainName}`,
         ttl: "Auto",
         status,
       });
@@ -86,9 +86,7 @@ export function buildDomainDnsRecords(
       record: "DKIM",
       type: "TXT",
       name: `dispatchr._domainkey.${domainName}`,
-      value: isSmtp
-        ? "v=DKIM1; k=rsa; p=<managed-by-smtp-relay>"
-        : "v=DKIM1; k=rsa; p=<pending-ses-token>",
+      value: "v=DKIM1; k=rsa; p=<managed-by-smtp-relay>",
       ttl: "Auto",
       status,
       informational: isSmtp,
@@ -100,9 +98,7 @@ export function buildDomainDnsRecords(
       record: "SPF",
       type: "TXT",
       name: domainName,
-      value: isSmtp
-        ? "v=spf1 a mx ~all"
-        : "v=spf1 include:amazonses.com ~all",
+      value: "v=spf1 a mx ~all",
       ttl: "Auto",
       status,
       ...(isSmtp ? { informational: true } : {}),

@@ -109,7 +109,7 @@ export function EmailDetailView({ id }: { id: string }) {
         <Link href="/dashboard/emails" className="inline-flex items-center gap-2 text-[13px] text-[var(--text-muted)] hover:text-[var(--text)]">
           <ArrowLeft className="h-4 w-4" /> Back to emails
         </Link>
-        <div className="rounded-md border border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.08)] px-4 py-3 text-[13px] text-[#f0a0a0]">
+        <div className="rounded-[9px] border border-[rgba(176,58,58,0.28)] bg-[rgba(176,58,58,0.08)] px-4 py-3 text-[12.5px] text-[#8e2828]">
           {error || "Email not found."}
         </div>
       </div>
@@ -117,22 +117,22 @@ export function EmailDetailView({ id }: { id: string }) {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-4">
       <div>
-        <Link href="/dashboard/emails" className="inline-flex items-center gap-2 text-[14px] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">
-          <ArrowLeft className="h-4 w-4" />
+        <Link href="/dashboard/emails" className="inline-flex items-center gap-1.5 text-[12.5px] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]">
+          <ArrowLeft className="h-3.5 w-3.5" />
           Emails
         </Link>
 
-        <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-3">
-              <h1 className="truncate text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="truncate text-[20px] font-semibold tracking-[-0.02em] text-[var(--text)]">
                 {detail.subject}
               </h1>
               <StatusPill status={detail.status} />
             </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-[13px] text-[var(--text-muted)]">
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-[12px] text-[var(--text-muted)]">
               <span className="font-mono text-[12px]">{detail.id}</span>
               <CopyButton value={detail.id} label="Copy email ID" />
               <span className="text-[var(--border-hover)]">·</span>
@@ -145,8 +145,8 @@ export function EmailDetailView({ id }: { id: string }) {
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="space-y-8">
-          <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+        <div className="space-y-4">
+          <section className="surface-card overflow-hidden">
             <div className="border-b border-[var(--border)] px-6 py-4">
               <h2 className="text-[13px] font-medium text-[var(--text)]">Details</h2>
             </div>
@@ -164,13 +164,13 @@ export function EmailDetailView({ id }: { id: string }) {
           </section>
 
           {detail.lastError ? (
-            <section className="rounded-lg border border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.05)] px-4 py-3">
-              <h2 className="text-[13px] font-medium text-[#f0a0a0]">Last error</h2>
-              <pre className="mt-2 whitespace-pre-wrap break-words font-mono text-[12px] text-[#f0b0b0]">{detail.lastError}</pre>
+            <section className="rounded-[12px] border border-[rgba(176,58,58,0.28)] bg-[rgba(176,58,58,0.08)] px-4 py-3">
+              <h2 className="text-[12.5px] font-semibold text-[#8e2828]">Last error</h2>
+              <pre className="mt-1.5 whitespace-pre-wrap break-words font-mono text-[11.5px] text-[#7a2020]">{detail.lastError}</pre>
             </section>
           ) : null}
 
-          <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+          <section className="surface-card overflow-hidden">
             <div className="flex items-center justify-between border-b border-[var(--border)] px-6 py-4">
               <h2 className="text-[13px] font-medium text-[var(--text)]">Preview</h2>
               <div className="inline-flex items-center rounded-md border border-[var(--border)] p-0.5">
@@ -210,7 +210,7 @@ export function EmailDetailView({ id }: { id: string }) {
             </div>
           </section>
 
-          <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+          <section className="surface-card overflow-hidden">
             <div className="border-b border-[var(--border)] px-6 py-4">
               <h2 className="text-[13px] font-medium text-[var(--text)]">Headers & metadata</h2>
             </div>
@@ -231,7 +231,7 @@ export function EmailDetailView({ id }: { id: string }) {
         </div>
 
         <aside className="space-y-6">
-          <section className="surface-card rounded-[16px] bg-[var(--bg)]">
+          <section className="surface-card overflow-hidden">
             <div className="border-b border-[var(--border)] px-6 py-4">
               <h2 className="text-[13px] font-medium text-[var(--text)]">Events</h2>
             </div>
@@ -242,7 +242,7 @@ export function EmailDetailView({ id }: { id: string }) {
                 <ol className="relative ml-1 space-y-4 border-l border-[var(--border)] pl-5">
                   {detail.events.map((ev) => (
                     <li key={ev.id} className="relative">
-                      <span className="absolute -left-[27px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--bg)] ring-1 ring-[var(--border)]">
+                      <span className="absolute -left-[27px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--surface)] ring-1 ring-[var(--border)]">
                         <TimelineIcon type={ev.type} />
                       </span>
                       <div className="flex items-start justify-between gap-3">

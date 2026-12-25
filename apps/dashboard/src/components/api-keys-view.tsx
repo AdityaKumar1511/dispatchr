@@ -104,11 +104,11 @@ export function ApiKeysView() {
   }
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-[24px] font-semibold tracking-[-0.02em] text-[var(--text)]">API keys</h1>
-          <p className="mt-2 text-[14px] leading-7 text-[var(--text-muted)]">
+          <h1 className="text-[22px] font-semibold tracking-[-0.025em] text-[var(--text)]">API keys</h1>
+          <p className="mt-0.5 text-[12.5px] text-[var(--text-muted)]">
             Create and manage API keys for authenticating requests.
           </p>
         </div>
@@ -118,18 +118,18 @@ export function ApiKeysView() {
         </button>
       </div>
 
-      <div className="surface-card rounded-[16px] bg-[var(--bg)]">
+      <div className="surface-card overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[920px] border-collapse text-left">
             <thead>
               <tr className="border-b border-[var(--border)] text-[12px] text-[var(--text-muted)]">
-                <th className="px-5 py-4 font-medium">Name</th>
-                <th className="px-5 py-4 font-medium">Token</th>
-                <th className="px-5 py-4 font-medium">Permission</th>
-                <th className="px-5 py-4 font-medium">Domain</th>
-                <th className="px-5 py-4 font-medium">Last used</th>
-                <th className="px-5 py-4 font-medium">Created</th>
-                <th className="px-5 py-4 font-medium text-right">Actions</th>
+                <th className="px-4 py-2.5 font-medium">Name</th>
+                <th className="px-4 py-2.5 font-medium">Token</th>
+                <th className="px-4 py-2.5 font-medium">Permission</th>
+                <th className="px-4 py-2.5 font-medium">Domain</th>
+                <th className="px-4 py-2.5 font-medium">Last used</th>
+                <th className="px-4 py-2.5 font-medium">Created</th>
+                <th className="px-4 py-2.5 font-medium text-right">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -156,17 +156,17 @@ export function ApiKeysView() {
               ) : (
                 keys.map((k) => (
                   <tr key={k.id} className="border-b border-[var(--border)] last:border-b-0 transition-colors hover:bg-[var(--panel)]">
-                    <td className="px-5 py-4 text-[13px] font-medium text-[var(--text)]">{k.name}</td>
-                    <td className="px-5 py-4 font-mono text-[12px] text-[var(--text-muted)]">{k.prefix}...</td>
-                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">
+                    <td className="px-4 py-2.5 text-[13px] font-medium text-[var(--text)]">{k.name}</td>
+                    <td className="px-4 py-2.5 font-mono text-[12px] text-[var(--text-muted)]">{k.prefix}...</td>
+                    <td className="px-4 py-2.5 text-[13px] text-[var(--text-muted)]">
                       {k.permission === "full" ? "Full access" : "Sending access"}
                     </td>
-                    <td className="px-5 py-4 text-[13px] text-[var(--text-muted)]">{k.domainName ?? "All domains"}</td>
-                    <td className="px-5 py-4">
+                    <td className="px-4 py-2.5 text-[13px] text-[var(--text-muted)]">{k.domainName ?? "All domains"}</td>
+                    <td className="px-4 py-2.5">
                       {k.lastUsedAt ? <RelativeTime value={k.lastUsedAt} /> : <span className="text-[13px] text-[var(--text-muted)]">Never</span>}
                     </td>
-                    <td className="px-5 py-4"><RelativeTime value={k.createdAt} /></td>
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-4 py-2.5"><RelativeTime value={k.createdAt} /></td>
+                    <td className="px-4 py-2.5 text-right">
                       <button type="button" onClick={() => handleDelete(k.id)} className="ui-btn-danger">
                         <Trash2 className="h-3.5 w-3.5" />
                         Revoke
@@ -235,7 +235,7 @@ export function ApiKeysView() {
             </select>
           </div>
           {error ? (
-            <div className="rounded-md border border-[rgba(224,98,98,0.28)] bg-[rgba(224,98,98,0.08)] px-3 py-2 text-[13px] text-[#f0a0a0]">
+            <div className="rounded-[9px] border border-[rgba(176,58,58,0.28)] bg-[rgba(176,58,58,0.08)] px-3 py-2 text-[12px] text-[#8e2828]">
               {error}
             </div>
           ) : null}

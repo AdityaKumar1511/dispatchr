@@ -1,3 +1,4 @@
+import "./load-env.js";
 import crypto from "node:crypto";
 import { eq } from "drizzle-orm";
 import { createDb } from "./client.js";

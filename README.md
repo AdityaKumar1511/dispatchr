@@ -1,12 +1,10 @@
-Self-hostable, Resend-compatible email API. Bring your own SMTP or SES. One docker compose up. Full logs, webhooks, and tracking, free forever.
+<p align="left">
+  <img src="docs/logo.svg" alt="dispatchr" width="210" />
+</p>
 
-# Dispatchr
+Self-hostable, Resend-compatible email API. Bring your own SMTP server. One docker compose up. Full logs, webhooks, and tracking, free forever.
 
-![Dispatchr demo](docs/demo.gif)
-
-> Demo GIF placeholder: record a quick flow (login -> create key -> send test email -> see log in dashboard/Mailpit) and save it as `docs/demo.gif`.
-
-Dispatchr is a self-hosted, Resend-style email platform for teams that want the developer experience of a modern email API without giving up control of infrastructure. It accepts API requests, queues delivery with Postgres + pg-boss, sends through SMTP or AWS SES, and gives you a dashboard for logs, domains, webhooks, suppressions, and API keys.
+Dispatchr is a self-hosted, Resend-style email platform for teams that want the developer experience of a modern email API without giving up control of infrastructure. It accepts API requests, queues delivery with Postgres + pg-boss, sends through any SMTP relay (Mailpit locally, or Gmail/Brevo/Resend/etc. in production), and gives you a dashboard for logs, domains, webhooks, suppressions, and API keys.
 
 ## Quickstart
 
@@ -24,6 +22,8 @@ For local development, the defaults are enough to send through Mailpit. Keep:
 PROVIDER=smtp
 ALLOW_UNVERIFIED_DOMAINS=true
 ```
+
+Leave `SMTP_HOST` commented out for Mailpit (`pnpm dev:*` defaults to `localhost:1025` and Docker Compose defaults to `mailpit:1025`). To send to real inboxes, uncomment `SMTP_HOST` and fill in your SMTP relay credentials (`SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASS`).
 
 ### 2. Start everything
 
@@ -71,7 +71,7 @@ curl -X POST http://localhost:3001/emails \
 ### 6. See it in Mailpit and the dashboard
 
 - Mailpit: http://localhost:8025 (captured SMTP message)
-- Dashboard Emails page: http://localhost:3000/emails (request, status, events, preview)
+- Dashboard Emails page: http://localhost:3000/dashboard/emails (request, status, events, preview)
 
 ## Architecture
 
@@ -86,9 +86,7 @@ flowchart LR
     API -->|"tracking routes /t/*"| DB
 
     Boss --> Worker["Worker"]
-    Worker -->|"render/inject tracking + send"| Provider{"Provider"}
-    Provider --> SMTP["SMTP / Mailpit"]
-    Provider --> SES["AWS SES"]
+    Worker -->|"render/inject tracking + send"| SMTP["SMTP Relay / Mailpit"]
 
     Worker -->|"email_events + status"| DB
     Worker -->|"enqueue deliver-webhook"| Boss
@@ -103,15 +101,15 @@ flowchart LR
 - **Resend-compatible send flow**: `POST /emails` accepts familiar fields (`from`, `to`, `subject`, `html`/`text`, `reply_to`, `headers`, `attachments`, `tags`, `scheduled_at`).
 - **Fast API, async delivery**: API validates, stores, and enqueues; worker handles actual sending.
 - **Queue + retries**: pg-boss backed jobs with retry/backoff behavior for sends and webhook deliveries.
-- **SMTP or AWS SES**: bring your own provider with the same `EmailProvider` interface.
-- **Domain management + DKIM**: create domains, get DNS records, verify status.
+- **Bring your own SMTP**: works with Mailpit locally or any real SMTP relay (Brevo, Resend, Mailgun, Postmark, Gmail App Password, etc.).
+- **Domain management**: register domains, manage open/click tracking toggles, and view SPF/DKIM/DMARC guidance.
 - **Webhooks**: per-endpoint subscriptions, HMAC signatures, timestamp + delivery ID headers, retries, delivery logs, replay.
 - **Tracking**: optional per-domain open pixel and click redirect tracking (opens marked approximate).
 - **Scheduling + cancel**: schedule sends with `scheduled_at` and cancel queued scheduled emails.
 - **Rate limiting**: per-API-key sliding window in Postgres, `429` + `Retry-After`.
 - **Idempotency**: safe retries with `Idempotency-Key` (same payload replay, conflicting payload rejected).
 - **Suppressions**: suppress recipients (e.g. bounce/complaint/manual) to prevent accidental sends.
-- **Dashboard**: dark mission-control UI for emails, domains, API keys, suppressions, webhooks, and settings.
+- **Dashboard**: clean white studio UI for emails, domains, API keys, suppressions, webhooks, and settings.
 - **SDK + examples**: TypeScript SDK package and local webhook receiver example.
 
 ## API reference
@@ -131,7 +129,7 @@ flowchart LR
 | `GET` | `/domains` | API key (full) | List domains. |
 | `GET` | `/domains/:id` | API key (full) | Get domain details + DNS records. |
 | `PATCH` | `/domains/:id` | API key (full) | Update domain tracking toggles (`track_opens`, `track_clicks`). |
-| `POST` | `/domains/:id/verify` | API key (full) | Trigger domain verification check. |
+| `DELETE` | `/domains/:id` | API key (full) | Delete domain. |
 | `POST` | `/suppressions` | API key (full) | Add suppression. |
 | `GET` | `/suppressions` | API key (full) | List suppressions. |
 | `DELETE` | `/suppressions/:address` | API key (full) | Remove suppression. |
@@ -165,14 +163,29 @@ flowchart LR
 Email deliverability depends on proving your domain is allowed to send mail and that messages are authentic.
 
 - **SPF (Sender Policy Framework)**: a DNS TXT record that lists which mail servers are allowed to send for your domain. Receivers check the sending server against this list.
-- **DKIM (DomainKeys Identified Mail)**: cryptographic signatures added to outgoing mail. You publish DKIM public keys in DNS (Dispatchr/your provider gives CNAME/TXT records), and receivers verify the signature.
+- **DKIM (DomainKeys Identified Mail)**: cryptographic signatures added to outgoing mail. You publish DKIM public keys in DNS (provided by your SMTP relay), and receivers verify the signature.
 - **DMARC (Domain-based Message Authentication, Reporting, and Conformance)**: a DNS policy that tells receivers what to do when SPF/DKIM fail (monitor/quarantine/reject) and where to send reports.
 
 Practical setup order:
-1. Add your domain in Dispatchr.
-2. Publish the DKIM/SPF/DMARC DNS records shown by Dispatchr/provider.
-3. Verify the domain.
+1. Verify your domain with your SMTP relay (Brevo, Resend, Mailgun, etc.).
+2. Publish the DKIM/SPF/DMARC DNS records provided by your SMTP relay.
+3. Add your domain in Dispatchr Dashboard → **Domains**.
 4. Start with low volume, monitor bounces/complaints, and keep suppression handling enabled.
+
+## Sending to real inboxes
+
+Configure any SMTP relay in `.env`:
+
+```env
+PROVIDER=smtp
+SMTP_HOST=smtp.example.com
+SMTP_PORT=587          # or 465 with SMTP_SECURE=true
+SMTP_SECURE=false
+SMTP_USER=your_username
+SMTP_PASS=your_password
+```
+
+In production, deploy with `docker-compose.prod.yml` (which omits Mailpit and requires `SMTP_HOST` and `BETTER_AUTH_SECRET`).
 
 ## Writing a new provider
 
@@ -181,9 +194,9 @@ Providers live in `packages/providers/src` and implement the `EmailProvider` int
 ```ts
 export interface EmailProvider {
   readonly name: string;
-  send(message: SendEmailMessage): Promise<SendEmailResult>;
-  createDomain(domain: string): Promise<DnsRecord[]>;
-  getDomainStatus(domain: string): Promise<DomainStatus>;
+  send(msg: SendEmailInput): Promise<{ providerId: string }>;
+  createDomain(name: string): Promise<DnsRecord[]>;
+  getDomainStatus(name: string): Promise<DomainStatus>;
 }
 ```
 
@@ -195,19 +208,16 @@ To add one:
 4. Add env vars/docs in `.env.example` and `README.md`.
 5. Add tests (provider unit tests + API/worker integration coverage where relevant).
 
-Keep provider behavior consistent:
-- `send()` returns a provider message ID.
-- `createDomain()` returns DNS records the dashboard/API can display.
-- `getDomainStatus()` maps provider state into `pending | verified | failed`.
+## Local development (without Docker for apps)
 
-## Local development (without Docker)
+The API, worker, dashboard, and DB scripts automatically load the root `.env` file.
 
 ```bash
 pnpm install
 cp .env.example .env
 pnpm db:migrate
-pnpm dev:api      # terminal 1
-pnpm dev:worker   # terminal 2
+pnpm dev:api       # terminal 1
+pnpm dev:worker    # terminal 2
 pnpm dev:dashboard # terminal 3
 ```
 

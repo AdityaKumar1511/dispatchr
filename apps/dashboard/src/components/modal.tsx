@@ -33,32 +33,32 @@ export function Modal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-black/70" onClick={onClose} />
+      <div className="fixed inset-0 bg-black/30 backdrop-blur-[2px]" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative z-10 w-full ${wide ? "max-w-2xl" : "max-w-lg"} rounded-[16px] border border-[var(--border)] bg-[#0f0f13] shadow-[0_24px_80px_rgba(0,0,0,0.55)]`}
+        className={`relative z-10 w-full ${wide ? "max-w-2xl" : "max-w-md"} rounded-[18px] border border-[#e5e8ee] bg-white shadow-[0_24px_60px_rgba(15,20,28,0.16)]`}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-6 py-5">
+        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] px-5 py-3.5">
           <div>
-            <h2 className="text-[16px] font-semibold tracking-[-0.01em] text-[var(--text)]">{title}</h2>
+            <h2 className="text-[14px] font-semibold tracking-[-0.01em] text-[var(--text)]">{title}</h2>
             {description ? (
-              <p className="mt-1 text-[14px] leading-6 text-[var(--text-muted)]">{description}</p>
+              <p className="mt-0.5 text-[12px] leading-5 text-[var(--text-muted)]">{description}</p>
             ) : null}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-[var(--panel)] hover:text-[var(--text)]"
+            className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[var(--text-muted)] hover:bg-black/[0.06] hover:text-[var(--text)]"
             aria-label="Close"
           >
-            <X className="h-4 w-4" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
-        <div className="px-6 py-5">{children}</div>
+        <div className="px-5 py-4">{children}</div>
         {footer ? (
-          <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] px-6 py-4">{footer}</div>
+          <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] px-5 py-3">{footer}</div>
         ) : null}
       </div>
     </div>

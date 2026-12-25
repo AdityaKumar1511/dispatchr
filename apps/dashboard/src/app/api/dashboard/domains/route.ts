@@ -64,7 +64,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const region = body.region?.trim() || process.env.AWS_REGION || "us-east-1";
+  const region = body.region?.trim() || "smtp";
   const db = getDb();
 
   const [existing] = await db
