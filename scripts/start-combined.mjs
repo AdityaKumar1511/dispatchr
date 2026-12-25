@@ -1,0 +1,37 @@
+import { spawn } from "node:child_process";
+
+const children = [
+  { name: "api", proc: spawn(process.execPath, ["apps/api/dist/index.js"], { stdio: "inherit" }) },
+  { name: "worker", proc: spawn(process.execPath, ["apps/worker/dist/index.js"], { stdio: "inherit" }) },
+];
+
+let shuttingDown = false;
+
+function shutdown(signal, exitCode = 0) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[combined] Received ${signal}; stopping api and worker...`);
+
+  for (const { proc } of children) {
+    if (!proc.killed && proc.exitCode === null) {
+      proc.kill("SIGTERM");
+    }
+  }
+
+  setTimeout(() => process.exit(exitCode), 5000).unref();
+}
+
+for (const { name, proc } of children) {
+  proc.on("exit", (code, signal) => {
+    if (shuttingDown) {
+      const allStopped = children.every((c) => c.proc.exitCode !== null || c.proc.signalCode !== null);
+      if (allStopped) process.exit(code ?? 0);
+      return;
+    }
+    console.error(`[combined] ${name} exited unexpectedly (code=${code}, signal=${signal}).`);
+    shutdown(`${name}-exit`, code && code !== 0 ? code : 1);
+  });
+}
+
+process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => shutdown("SIGTERM"));

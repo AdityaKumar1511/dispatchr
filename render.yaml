@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: dispatchr-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.render
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "3001"
+      - key: PROVIDER
+        value: smtp
+      - key: DATABASE_URL
+        sync: false
+      - key: ENCRYPTION_KEY
+        sync: false
+      - key: TRACKING_BASE_URL
+        sync: false
+      - key: ALLOW_GLOBAL_SMTP_FALLBACK
+        value: "false"
+      - key: ALLOW_PRIVATE_SMTP
+        value: "false"
+      - key: ALLOW_PRIVATE_WEBHOOKS
+        value: "false"
+      - key: ALLOW_UNVERIFIED_DOMAINS
+        value: "false"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_PER_API_KEY
+        value: "100"
+      - key: RATE_LIMIT_PER_TEAM
+        value: "300"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: WORKER_CONCURRENCY
+        value: "5"
