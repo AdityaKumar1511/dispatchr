@@ -154,6 +154,7 @@ describe("worker send-email suppression and retry handling", () => {
       tracked_links: [],
     };
 
+    process.env.ALLOW_GLOBAL_SMTP_FALLBACK = "true";
     sendMock = vi.fn(async () => ({ providerId: "<msg-123@example.com>" }));
     bossSendMock = vi.fn(async () => "job-1");
     provider = {

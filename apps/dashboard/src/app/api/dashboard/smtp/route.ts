@@ -29,7 +29,7 @@ export async function GET() {
     .limit(1);
 
   return NextResponse.json({
-    allowGlobalFallback: process.env.ALLOW_GLOBAL_SMTP_FALLBACK !== "false",
+    allowGlobalFallback: process.env.ALLOW_GLOBAL_SMTP_FALLBACK === "true",
     data: cfg
       ? {
           host: cfg.host,

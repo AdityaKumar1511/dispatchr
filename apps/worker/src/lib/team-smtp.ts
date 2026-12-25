@@ -36,7 +36,7 @@ export async function resolveTeamEmailProvider(
     };
   }
 
-  if (process.env.ALLOW_GLOBAL_SMTP_FALLBACK === "false") {
+  if (process.env.ALLOW_GLOBAL_SMTP_FALLBACK !== "true") {
     throw new Error(
       "No SMTP relay configured for this workspace. Configure one in Settings → SMTP relay.",
     );
