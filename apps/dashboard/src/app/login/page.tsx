@@ -1,13 +1,18 @@
 import { AuthCard } from "@/components/auth/auth-card";
+import { getAuthProvidersConfig } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default function LoginPage() {
+  const cfg = getAuthProvidersConfig();
   return (
     <AuthCard
       initialMode="signin"
-      requireEmailVerification={process.env.REQUIRE_EMAIL_VERIFICATION === "true"}
-      disableSignUp={process.env.DISABLE_SIGNUP === "true"}
+      requireEmailVerification={cfg.requireEmailVerification}
+      disableSignUp={cfg.disableSignUp}
+      githubEnabled={cfg.githubEnabled}
+      googleEnabled={cfg.googleEnabled}
+      emailPasswordEnabled={cfg.emailPasswordEnabled}
     />
   );
 }

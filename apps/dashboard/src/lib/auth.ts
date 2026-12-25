@@ -90,9 +90,48 @@ async function sendSystemEmail(to: string, subject: string, html: string, text: 
   }
 }
 
+export function getAuthProvidersConfig() {
+  const githubEnabled = Boolean(
+    process.env.GITHUB_CLIENT_ID?.trim() &&
+      process.env.GITHUB_CLIENT_SECRET?.trim(),
+  );
+  const googleEnabled = Boolean(
+    process.env.GOOGLE_CLIENT_ID?.trim() &&
+      process.env.GOOGLE_CLIENT_SECRET?.trim(),
+  );
+  const emailPasswordEnabled =
+    process.env.ENABLE_EMAIL_PASSWORD_AUTH !== "false";
+
+  return {
+    githubEnabled,
+    googleEnabled,
+    emailPasswordEnabled,
+    requireEmailVerification: process.env.REQUIRE_EMAIL_VERIFICATION === "true",
+    disableSignUp: process.env.DISABLE_SIGNUP === "true",
+  };
+}
+
 const db = getDb();
-const requireEmailVerification = process.env.REQUIRE_EMAIL_VERIFICATION === "true";
-const disableSignUp = process.env.DISABLE_SIGNUP === "true";
+const authConfig = getAuthProvidersConfig();
+
+const socialProviders: {
+  github?: { clientId: string; clientSecret: string };
+  google?: { clientId: string; clientSecret: string };
+} = {};
+
+if (authConfig.githubEnabled) {
+  socialProviders.github = {
+    clientId: process.env.GITHUB_CLIENT_ID!.trim(),
+    clientSecret: process.env.GITHUB_CLIENT_SECRET!.trim(),
+  };
+}
+
+if (authConfig.googleEnabled) {
+  socialProviders.google = {
+    clientId: process.env.GOOGLE_CLIENT_ID!.trim(),
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET!.trim(),
+  };
+}
 
 export const auth = betterAuth({
   secret:
@@ -111,10 +150,11 @@ export const auth = betterAuth({
       verification: verifications,
     },
   }),
+  socialProviders,
   emailAndPassword: {
-    enabled: true,
-    disableSignUp,
-    requireEmailVerification,
+    enabled: authConfig.emailPasswordEnabled,
+    disableSignUp: authConfig.disableSignUp,
+    requireEmailVerification: authConfig.requireEmailVerification,
     minPasswordLength: 8,
     sendResetPassword: async ({ user, url }) => {
       const name = user.name?.trim() || "there";
@@ -134,8 +174,8 @@ export const auth = betterAuth({
     },
   },
   emailVerification: {
-    sendOnSignUp: requireEmailVerification,
-    sendOnSignIn: requireEmailVerification,
+    sendOnSignUp: authConfig.requireEmailVerification,
+    sendOnSignIn: authConfig.requireEmailVerification,
     autoSignInAfterVerification: true,
     sendVerificationEmail: async ({ user, url }) => {
       const name = user.name?.trim() || "there";
