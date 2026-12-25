@@ -37,10 +37,12 @@ const fallbackProvider: EmailProvider = {
 describe("AES-256-GCM secret encryption & BYO-SMTP resolution", () => {
   const originalFallbackEnv = process.env.ALLOW_GLOBAL_SMTP_FALLBACK;
   const originalKeyEnv = process.env.ENCRYPTION_KEY;
+  const originalPrivateSmtpEnv = process.env.ALLOW_PRIVATE_SMTP;
 
   afterEach(() => {
     process.env.ALLOW_GLOBAL_SMTP_FALLBACK = originalFallbackEnv;
     process.env.ENCRYPTION_KEY = originalKeyEnv;
+    process.env.ALLOW_PRIVATE_SMTP = originalPrivateSmtpEnv;
   });
 
   it("encrypts and decrypts secrets round-trip", () => {
@@ -65,14 +67,56 @@ describe("AES-256-GCM secret encryption & BYO-SMTP resolution", () => {
     expect(() => decryptSecret(tampered, keyA)).toThrow();
   });
 
+  it("blocks private/loopback BYO-SMTP hosts unless ALLOW_PRIVATE_SMTP=true", async () => {
+    const key = crypto.randomBytes(32).toString("hex");
+    process.env.ENCRYPTION_KEY = key;
+    process.env.ALLOW_PRIVATE_SMTP = "false";
+
+    for (const host of ["localhost", "127.0.0.1", "169.254.169.254", "10.0.0.5"]) {
+      const db = createSmtpMockDb({
+        teamId: "11111111-1111-4111-8111-111111111111",
+        host,
+        port: 25,
+        secure: false,
+        username: "",
+        encryptedPass: "",
+      });
+      await expect(
+        resolveTeamEmailProvider(
+          db,
+          fallbackProvider,
+          "11111111-1111-4111-8111-111111111111",
+        ),
+      ).rejects.toThrow(/localhost|blocked/i);
+    }
+
+    process.env.ALLOW_PRIVATE_SMTP = "true";
+    const localDb = createSmtpMockDb({
+      teamId: "11111111-1111-4111-8111-111111111111",
+      host: "127.0.0.1",
+      port: 1025,
+      secure: false,
+      username: "",
+      encryptedPass: "",
+    });
+    const local = await resolveTeamEmailProvider(
+      localDb,
+      fallbackProvider,
+      "11111111-1111-4111-8111-111111111111",
+    );
+    expect(local.providerLabel).toBe("smtp:127.0.0.1");
+    local.close?.();
+  });
+
   it("uses team BYO-SMTP config when present", async () => {
     const key = crypto.randomBytes(32).toString("hex");
     process.env.ENCRYPTION_KEY = key;
     process.env.ALLOW_GLOBAL_SMTP_FALLBACK = "false";
+    process.env.ALLOW_PRIVATE_SMTP = "false";
 
     const db = createSmtpMockDb({
       teamId: "11111111-1111-4111-8111-111111111111",
-      host: "smtp-relay.brevo.com",
+      host: "93.184.216.34",
       port: 587,
       secure: false,
       username: "user@example.com",
@@ -85,7 +129,7 @@ describe("AES-256-GCM secret encryption & BYO-SMTP resolution", () => {
       "11111111-1111-4111-8111-111111111111",
     );
 
-    expect(resolved.providerLabel).toBe("smtp:smtp-relay.brevo.com");
+    expect(resolved.providerLabel).toBe("smtp:93.184.216.34");
     expect(resolved.provider).not.toBe(fallbackProvider);
     resolved.close?.();
   });

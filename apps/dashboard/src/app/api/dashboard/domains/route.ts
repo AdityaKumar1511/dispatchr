@@ -3,6 +3,7 @@ import { and, desc, domains, eq } from "@dispatchr/db";
 import { createEmailProvider } from "@dispatchr/providers";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
+import { canManageWorkspace } from "@/lib/guards";
 import { buildDomainDnsRecords } from "@/lib/dns-records";
 import { getDashboardContext } from "@/lib/session";
 
@@ -49,6 +50,12 @@ export async function POST(request: NextRequest) {
   const ctx = await getDashboardContext();
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageWorkspace(ctx.role)) {
+    return NextResponse.json(
+      { error: "Only owners and admins can add domains." },
+      { status: 403 },
+    );
   }
 
   let body: { name?: string; region?: string };

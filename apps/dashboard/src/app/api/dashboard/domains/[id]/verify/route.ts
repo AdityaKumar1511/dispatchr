@@ -2,6 +2,7 @@ import { resolveTxt } from "node:dns/promises";
 import { and, domains, eq } from "@dispatchr/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
+import { canManageWorkspace, isValidUuid } from "@/lib/guards";
 import { getDashboardContext } from "@/lib/session";
 
 export async function POST(
@@ -12,8 +13,17 @@ export async function POST(
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!canManageWorkspace(ctx.role)) {
+    return NextResponse.json(
+      { error: "Only owners and admins can verify domains." },
+      { status: 403 },
+    );
+  }
 
   const { id } = await context.params;
+  if (!isValidUuid(id)) {
+    return NextResponse.json({ error: "Domain not found." }, { status: 404 });
+  }
   const db = getDb();
 
   const [row] = await db

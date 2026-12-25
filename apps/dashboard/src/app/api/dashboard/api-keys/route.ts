@@ -1,6 +1,7 @@
 import { and, apiKeys, desc, domains, eq } from "@dispatchr/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
+import { canManageWorkspace, isValidUuid } from "@/lib/guards";
 import { generateApiKey } from "@/lib/keys";
 import { getDashboardContext } from "@/lib/session";
 
@@ -53,6 +54,12 @@ export async function POST(request: NextRequest) {
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!canManageWorkspace(ctx.role)) {
+    return NextResponse.json(
+      { error: "Only owners and admins can create API keys." },
+      { status: 403 },
+    );
+  }
 
   let body: {
     name?: string;
@@ -82,6 +89,9 @@ export async function POST(request: NextRequest) {
   const db = getDb();
 
   if (domainId) {
+    if (!isValidUuid(domainId)) {
+      return NextResponse.json({ error: "Invalid domainId." }, { status: 422 });
+    }
     const [domain] = await db
       .select({ id: domains.id })
       .from(domains)

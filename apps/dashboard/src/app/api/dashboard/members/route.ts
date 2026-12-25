@@ -1,6 +1,7 @@
 import { and, eq, teamMembers, users } from "@dispatchr/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
+import { isValidUuid } from "@/lib/guards";
 import { getDashboardContext } from "@/lib/session";
 
 export async function GET() {
@@ -143,8 +144,8 @@ export async function DELETE(request: NextRequest) {
   }
 
   const memberId = request.nextUrl.searchParams.get("id") ?? "";
-  if (!memberId) {
-    return NextResponse.json({ error: "Missing member id." }, { status: 400 });
+  if (!memberId || !isValidUuid(memberId)) {
+    return NextResponse.json({ error: "Invalid member id." }, { status: 400 });
   }
 
   const db = getDb();

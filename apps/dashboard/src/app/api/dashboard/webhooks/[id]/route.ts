@@ -4,6 +4,7 @@ import {
 } from "@dispatchr/webhooks";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
+import { canManageWorkspace } from "@/lib/guards";
 import { getDashboardContext } from "@/lib/session";
 import { webhookErrorResponse } from "@/lib/webhook-errors";
 
@@ -14,6 +15,12 @@ export async function PATCH(
   const ctx = await getDashboardContext();
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageWorkspace(ctx.role)) {
+    return NextResponse.json(
+      { error: "Only owners and admins can update webhooks." },
+      { status: 403 },
+    );
   }
 
   let body: unknown;
@@ -41,6 +48,12 @@ export async function DELETE(
   const ctx = await getDashboardContext();
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageWorkspace(ctx.role)) {
+    return NextResponse.json(
+      { error: "Only owners and admins can delete webhooks." },
+      { status: 403 },
+    );
   }
 
   const { id } = await context.params;

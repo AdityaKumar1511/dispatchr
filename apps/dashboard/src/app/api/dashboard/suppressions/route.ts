@@ -1,6 +1,7 @@
 import { desc, eq, suppressions } from "@dispatchr/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
+import { canManageWorkspace } from "@/lib/guards";
 import { getDashboardContext } from "@/lib/session";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -32,6 +33,12 @@ export async function POST(request: NextRequest) {
   const ctx = await getDashboardContext();
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageWorkspace(ctx.role)) {
+    return NextResponse.json(
+      { error: "Only owners and admins can add suppressions." },
+      { status: 403 },
+    );
   }
 
   let body: { address?: string; reason?: string };

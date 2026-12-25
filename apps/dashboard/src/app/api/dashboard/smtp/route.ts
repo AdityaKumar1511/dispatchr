@@ -1,6 +1,7 @@
 import { encryptSecret, eq, teamSmtpConfigs } from "@dispatchr/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
+import { assertSafeSmtpHost, canManageWorkspace } from "@/lib/guards";
 import { getDashboardContext } from "@/lib/session";
 
 const HOST_REGEX = /^[a-zA-Z0-9.-]{1,253}$/;
@@ -51,6 +52,12 @@ export async function PUT(request: NextRequest) {
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  if (!canManageWorkspace(ctx.role)) {
+    return NextResponse.json(
+      { error: "Only owners and admins can configure SMTP." },
+      { status: 403 },
+    );
+  }
 
   let body: {
     host?: unknown;
@@ -72,6 +79,15 @@ export async function PUT(request: NextRequest) {
     return NextResponse.json(
       { error: "Enter a valid SMTP host (e.g. smtp-relay.brevo.com)." },
       { status: 422 },
+    );
+  }
+
+  try {
+    await assertSafeSmtpHost(host);
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Invalid SMTP host." },
+      { status: 400 },
     );
   }
 
@@ -160,6 +176,12 @@ export async function DELETE() {
   const ctx = await getDashboardContext();
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageWorkspace(ctx.role)) {
+    return NextResponse.json(
+      { error: "Only owners and admins can remove SMTP." },
+      { status: 403 },
+    );
   }
 
   const db = getDb();

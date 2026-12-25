@@ -1,10 +1,45 @@
+import dns from "node:dns/promises";
+import net from "node:net";
 import { decryptSecret, eq, teamSmtpConfigs, type Database } from "@dispatchr/db";
 import { SmtpProvider, type EmailProvider } from "@dispatchr/providers";
+import { isBlockedIpAddress } from "@dispatchr/webhooks";
 
 export interface ResolvedProvider {
   provider: EmailProvider;
   providerLabel: string;
   close?: () => void;
+}
+
+export async function assertSafeSmtpHost(host: string): Promise<void> {
+  if (process.env.ALLOW_PRIVATE_SMTP === "true") {
+    return;
+  }
+
+  const normalized = host.trim().toLowerCase().replace(/^\[|\]$/g, "");
+  if (!normalized || normalized === "localhost") {
+    throw new Error("SMTP host cannot point to localhost or an internal address.");
+  }
+
+  if (net.isIP(normalized)) {
+    if (isBlockedIpAddress(normalized)) {
+      throw new Error(
+        `SMTP host resolves to a blocked private/internal IP (${normalized}).`,
+      );
+    }
+    return;
+  }
+
+  const addresses = await dns.lookup(normalized, { all: true, verbatim: true });
+  if (addresses.length === 0) {
+    throw new Error(`SMTP host "${host}" has no DNS records.`);
+  }
+
+  const blocked = addresses.find((a) => isBlockedIpAddress(a.address));
+  if (blocked) {
+    throw new Error(
+      `SMTP host resolves to a blocked private/internal IP (${blocked.address}).`,
+    );
+  }
 }
 
 export async function resolveTeamEmailProvider(
@@ -20,6 +55,7 @@ export async function resolveTeamEmailProvider(
 
   const cfg = rows[0];
   if (cfg) {
+    await assertSafeSmtpHost(cfg.host);
     const pass = cfg.encryptedPass ? decryptSecret(cfg.encryptedPass) : undefined;
     const smtp = new SmtpProvider({
       host: cfg.host,

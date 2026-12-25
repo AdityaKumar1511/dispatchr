@@ -1,6 +1,7 @@
 import { rotateWebhookSecret } from "@dispatchr/webhooks";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { canManageWorkspace } from "@/lib/guards";
 import { getDashboardContext } from "@/lib/session";
 import { webhookErrorResponse } from "@/lib/webhook-errors";
 
@@ -11,6 +12,12 @@ export async function POST(
   const ctx = await getDashboardContext();
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageWorkspace(ctx.role)) {
+    return NextResponse.json(
+      { error: "Only owners and admins can rotate webhook secrets." },
+      { status: 403 },
+    );
   }
 
   const { id } = await context.params;

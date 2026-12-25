@@ -2,12 +2,19 @@ import { decryptSecret, eq, teamSmtpConfigs } from "@dispatchr/db";
 import { SmtpProvider } from "@dispatchr/providers";
 import { NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
+import { assertSafeSmtpHost, canManageWorkspace } from "@/lib/guards";
 import { getDashboardContext } from "@/lib/session";
 
 export async function POST() {
   const ctx = await getDashboardContext();
   if (!ctx) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!canManageWorkspace(ctx.role)) {
+    return NextResponse.json(
+      { error: "Only owners and admins can test SMTP." },
+      { status: 403 },
+    );
   }
 
   const db = getDb();
@@ -21,6 +28,15 @@ export async function POST() {
     return NextResponse.json(
       { error: "Save an SMTP relay configuration before testing." },
       { status: 404 },
+    );
+  }
+
+  try {
+    await assertSafeSmtpHost(cfg.host);
+  } catch (err) {
+    return NextResponse.json(
+      { ok: false, error: err instanceof Error ? err.message : "Blocked SMTP host." },
+      { status: 400 },
     );
   }
 
