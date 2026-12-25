@@ -72,6 +72,7 @@
   --radius-sm: 10px;
 }
 
+@layer base {
 * {
   box-sizing: border-box;
 }
@@ -149,6 +150,7 @@ textarea {
 *:focus-visible {
   outline: 2px solid rgba(44, 94, 246, 0.55);
   outline-offset: 2px;
+}
 }
 
 .site-bg {
