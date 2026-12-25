@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import { and, desc, domains, eq } from "@dispatchr/db";
 import { createEmailProvider } from "@dispatchr/providers";
 import { NextResponse, type NextRequest } from "next/server";
@@ -31,6 +32,7 @@ export async function GET() {
       status: row.status,
       region: row.region,
       dkimTokens: row.dkimTokens,
+      verificationToken: row.verificationToken,
       verifiedAt: row.verifiedAt ? row.verifiedAt.toISOString() : null,
       createdAt: row.createdAt.toISOString(),
       records: buildDomainDnsRecords(
@@ -82,7 +84,9 @@ export async function POST(request: NextRequest) {
 
   const provider = createEmailProvider();
   const providerRecords = await provider.createDomain(name);
-  const status = await provider.getDomainStatus(name);
+  const allowUnverified = process.env.ALLOW_UNVERIFIED_DOMAINS === "true";
+  const status = allowUnverified ? await provider.getDomainStatus(name) : "pending";
+  const verificationToken = `dispatchr-verify=${crypto.randomBytes(16).toString("hex")}`;
   const dkimTokens = providerRecords
     .filter((r) => r.type === "CNAME" && r.name.includes("._domainkey."))
     .map((r) => r.name.split("._domainkey.")[0] ?? "")
@@ -96,6 +100,7 @@ export async function POST(request: NextRequest) {
       region,
       status,
       dkimTokens,
+      verificationToken,
       verifiedAt: status === "verified" ? new Date() : null,
     })
     .returning();
@@ -114,6 +119,7 @@ export async function POST(request: NextRequest) {
       status: created.status,
       region: created.region,
       dkimTokens: created.dkimTokens,
+      verificationToken: created.verificationToken,
       verifiedAt: created.verifiedAt ? created.verifiedAt.toISOString() : null,
       createdAt: created.createdAt.toISOString(),
       records: buildDomainDnsRecords(

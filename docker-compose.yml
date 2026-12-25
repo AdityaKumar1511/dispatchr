@@ -69,6 +69,8 @@ services:
       NODE_ENV: production
       DATABASE_URL: postgresql://${POSTGRES_USER:-dispatchr}:${POSTGRES_PASSWORD:-dispatchr}@postgres:5432/${POSTGRES_DB:-dispatchr}
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-10}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      ALLOW_GLOBAL_SMTP_FALLBACK: ${ALLOW_GLOBAL_SMTP_FALLBACK:-true}
       PROVIDER: ${PROVIDER:-smtp}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
@@ -97,6 +99,10 @@ services:
       HOSTNAME: 0.0.0.0
       DATABASE_URL: postgresql://${POSTGRES_USER:-dispatchr}:${POSTGRES_PASSWORD:-dispatchr}@postgres:5432/${POSTGRES_DB:-dispatchr}
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dispatchr-dev-only-secret-change-in-production-32b}
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:-}
+      ALLOW_GLOBAL_SMTP_FALLBACK: ${ALLOW_GLOBAL_SMTP_FALLBACK:-true}
+      DISABLE_SIGNUP: ${DISABLE_SIGNUP:-false}
+      REQUIRE_EMAIL_VERIFICATION: ${REQUIRE_EMAIL_VERIFICATION:-false}
       BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
       API_BASE_URL: http://api:3001

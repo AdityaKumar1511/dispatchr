@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { eq, teams, type Team } from "@dispatchr/db";
+import { eq, teamMembers, teams, type Team } from "@dispatchr/db";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "./auth";
@@ -12,6 +12,7 @@ export interface DashboardContext {
     name: string;
   };
   team: Team;
+  role: "owner" | "admin" | "member";
 }
 
 export async function getDashboardContext(): Promise<DashboardContext | null> {
@@ -24,20 +25,47 @@ export async function getDashboardContext(): Promise<DashboardContext | null> {
   }
 
   const db = getDb();
-  const [existingTeam] = await db
-    .select()
-    .from(teams)
-    .where(eq(teams.ownerId, session.user.id))
+
+  // Check team_members first so invited members resolve to their workspace
+  const [membership] = await db
+    .select({ team: teams, role: teamMembers.role })
+    .from(teamMembers)
+    .innerJoin(teams, eq(teamMembers.teamId, teams.id))
+    .where(eq(teamMembers.userId, session.user.id))
     .limit(1);
 
-  if (existingTeam) {
+  if (membership) {
     return {
       user: {
         id: session.user.id,
         email: session.user.email,
         name: session.user.name,
       },
-      team: existingTeam,
+      team: membership.team,
+      role: membership.role,
+    };
+  }
+
+  const [ownedTeam] = await db
+    .select()
+    .from(teams)
+    .where(eq(teams.ownerId, session.user.id))
+    .limit(1);
+
+  if (ownedTeam) {
+    await db
+      .insert(teamMembers)
+      .values({ teamId: ownedTeam.id, userId: session.user.id, role: "owner" })
+      .onConflictDoNothing();
+
+    return {
+      user: {
+        id: session.user.id,
+        email: session.user.email,
+        name: session.user.name,
+      },
+      team: ownedTeam,
+      role: "owner",
     };
   }
 
@@ -62,6 +90,11 @@ export async function getDashboardContext(): Promise<DashboardContext | null> {
     throw new Error("Unable to provision workspace team for user.");
   }
 
+  await db
+    .insert(teamMembers)
+    .values({ teamId: created.id, userId: session.user.id, role: "owner" })
+    .onConflictDoNothing();
+
   return {
     user: {
       id: session.user.id,
@@ -69,6 +102,7 @@ export async function getDashboardContext(): Promise<DashboardContext | null> {
       name: session.user.name,
     },
     team: created,
+    role: "owner",
   };
 }
 

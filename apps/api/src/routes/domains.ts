@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+import { resolveTxt } from "node:dns/promises";
 import {
   and,
   type Database,
@@ -131,6 +133,7 @@ function formatDomainResponse(
     track_opens: row.trackOpens,
     track_clicks: row.trackClicks,
     dkim_tokens: row.dkimTokens,
+    verification_token: row.verificationToken,
     records: buildDomainDnsRecords(
       row.name,
       row.status,
@@ -192,7 +195,9 @@ export function createDomainsRouter(db: Database, provider: EmailProvider) {
     }
 
     const providerRecords = await provider.createDomain(name);
-    const status = await provider.getDomainStatus(name);
+    const allowUnverified = process.env.ALLOW_UNVERIFIED_DOMAINS === "true";
+    const status = allowUnverified ? await provider.getDomainStatus(name) : "pending";
+    const verificationToken = `dispatchr-verify=${crypto.randomBytes(16).toString("hex")}`;
     const dkimTokens = providerRecords
       .filter((r) => r.type === "CNAME" && r.name.includes("._domainkey."))
       .map((r) => r.name.split("._domainkey.")[0] ?? "")
@@ -208,6 +213,7 @@ export function createDomainsRouter(db: Database, provider: EmailProvider) {
         region,
         status,
         dkimTokens,
+        verificationToken,
         verifiedAt,
       })
       .returning();
@@ -299,6 +305,76 @@ export function createDomainsRouter(db: Database, provider: EmailProvider) {
 
     if (!updated) {
       return jsonError(c, 404, "not_found", "Domain not found.");
+    }
+
+    return c.json(formatDomainResponse(updated, [], provider.name));
+  });
+
+  router.post("/:id/verify", async (c) => {
+    const id = c.req.param("id");
+    if (!uuidSchema.safeParse(id).success) {
+      return jsonError(c, 404, "not_found", "Domain not found.");
+    }
+
+    const team = c.get("team");
+    const [row] = await db
+      .select()
+      .from(domains)
+      .where(and(eq(domains.id, id), eq(domains.teamId, team.id)))
+      .limit(1);
+
+    if (!row) {
+      return jsonError(c, 404, "not_found", "Domain not found.");
+    }
+
+    if (row.status === "verified") {
+      return c.json(formatDomainResponse(row, [], provider.name));
+    }
+
+    const expectedToken = row.verificationToken;
+    if (!expectedToken) {
+      return jsonError(
+        c,
+        422,
+        "validation_error",
+        "Domain has no verification token. Delete and re-add the domain.",
+      );
+    }
+
+    const txtHost = `_dispatchr.${row.name}`;
+    let records: string[][] = [];
+    try {
+      records = await resolveTxt(txtHost);
+    } catch {
+      return jsonError(
+        c,
+        400,
+        "validation_error",
+        `TXT record not found at ${txtHost}. Publish "${expectedToken}" and try again.`,
+      );
+    }
+
+    const matched = records.some((chunks) =>
+      chunks.join("").trim() === expectedToken,
+    );
+
+    if (!matched) {
+      return jsonError(
+        c,
+        400,
+        "validation_error",
+        `TXT record at ${txtHost} does not match expected token "${expectedToken}".`,
+      );
+    }
+
+    const [updated] = await db
+      .update(domains)
+      .set({ status: "verified", verifiedAt: new Date() })
+      .where(and(eq(domains.id, id), eq(domains.teamId, team.id)))
+      .returning();
+
+    if (!updated) {
+      return jsonError(c, 500, "application_error", "Failed to update domain status.");
     }
 
     return c.json(formatDomainResponse(updated, [], provider.name));

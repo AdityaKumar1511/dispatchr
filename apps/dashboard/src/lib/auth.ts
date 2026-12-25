@@ -3,10 +3,12 @@ import {
   accounts,
   eq,
   sessions,
+  teamMembers,
   teams,
   users,
   verifications,
 } from "@dispatchr/db";
+import { SmtpProvider } from "@dispatchr/providers";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -24,6 +26,27 @@ function buildTeamSlug(nameOrEmail: string): string {
 }
 
 const db = getDb();
+const requireEmailVerification = process.env.REQUIRE_EMAIL_VERIFICATION === "true";
+const disableSignUp = process.env.DISABLE_SIGNUP === "true";
+
+async function sendSystemEmail(to: string, subject: string, html: string, text: string) {
+  const from =
+    process.env.SYSTEM_FROM_EMAIL ||
+    process.env.SMTP_USER ||
+    "Dispatchr <no-reply@localhost>";
+  const smtp = new SmtpProvider();
+  try {
+    await smtp.send({
+      from,
+      to: [to],
+      subject,
+      html,
+      text,
+    });
+  } finally {
+    smtp.close();
+  }
+}
 
 export const auth = betterAuth({
   secret:
@@ -44,8 +67,24 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    disableSignUp,
+    requireEmailVerification,
     minPasswordLength: 8,
   },
+  emailVerification: requireEmailVerification
+    ? {
+        sendOnSignUp: true,
+        autoSignInAfterVerification: true,
+        sendVerificationEmail: async ({ user, url }) => {
+          await sendSystemEmail(
+            user.email,
+            "Verify your Dispatchr email",
+            `<p>Hi ${user.name || "there"},</p><p>Click the link below to verify your email and activate your Dispatchr workspace:</p><p><a href="${url}">Verify email address</a></p>`,
+            `Verify your Dispatchr email address: ${url}`,
+          );
+        },
+      }
+    : undefined,
   advanced: {
     database: {
       generateId: "uuid",
@@ -62,15 +101,37 @@ export const auth = betterAuth({
             .limit(1);
 
           if (existing.length > 0) {
+            await db
+              .insert(teamMembers)
+              .values({
+                teamId: existing[0]!.id,
+                userId: user.id,
+                role: "owner",
+              })
+              .onConflictDoNothing();
             return;
           }
 
           const displayName = user.name?.trim() || user.email.split("@")[0] || "Dispatchr";
-          await db.insert(teams).values({
-            name: `${displayName}'s Workspace`,
-            slug: buildTeamSlug(user.name || user.email),
-            ownerId: user.id,
-          });
+          const [createdTeam] = await db
+            .insert(teams)
+            .values({
+              name: `${displayName}'s Workspace`,
+              slug: buildTeamSlug(user.name || user.email),
+              ownerId: user.id,
+            })
+            .returning({ id: teams.id });
+
+          if (createdTeam) {
+            await db
+              .insert(teamMembers)
+              .values({
+                teamId: createdTeam.id,
+                userId: user.id,
+                role: "owner",
+              })
+              .onConflictDoNothing();
+          }
         },
       },
     },

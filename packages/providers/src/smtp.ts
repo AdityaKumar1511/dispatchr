@@ -32,8 +32,15 @@ export class SmtpProvider implements EmailProvider {
       host,
       port,
       secure,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
       ...(user ? { auth: { user, pass: pass ?? "" } } : {}),
     });
+  }
+
+  async verify(): Promise<void> {
+    await this.transporter.verify();
   }
 
   async send(msg: SendEmailInput): Promise<{ providerId: string }> {

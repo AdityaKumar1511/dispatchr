@@ -12,6 +12,7 @@ interface DomainItem {
   name: string;
   status: "pending" | "verified" | "failed";
   region: string;
+  verificationToken?: string | null;
   verifiedAt: string | null;
   createdAt: string;
   records: DnsRecordItem[];
@@ -39,6 +40,8 @@ export function DomainsView() {
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [verifyingId, setVerifyingId] = useState<string | null>(null);
+  const [verifyMessage, setVerifyMessage] = useState<{ id: string; ok: boolean; text: string } | null>(null);
 
   const loadDomains = useCallback(async () => {
     const res = await fetch("/api/dashboard/domains", { cache: "no-store" });
@@ -87,6 +90,25 @@ export function DomainsView() {
     if (res.ok) {
       setDomains((prev) => prev.filter((d) => d.id !== id));
       if (expandedId === id) setExpandedId(null);
+    }
+  }
+
+  async function handleVerify(id: string) {
+    setVerifyingId(id);
+    setVerifyMessage(null);
+    try {
+      const res = await fetch(`/api/dashboard/domains/${id}/verify`, {
+        method: "POST",
+      });
+      const json = (await res.json()) as { verified?: boolean; error?: string };
+      if (!res.ok) {
+        setVerifyMessage({ id, ok: false, text: json.error || "Verification failed." });
+        return;
+      }
+      setVerifyMessage({ id, ok: true, text: "Domain verified via DNS TXT record." });
+      await loadDomains();
+    } finally {
+      setVerifyingId(null);
     }
   }
 
@@ -157,14 +179,26 @@ export function DomainsView() {
                       <td className="px-4 py-2.5 font-mono text-[12px] text-[var(--text-muted)]">{domain.region}</td>
                       <td className="px-4 py-2.5"><RelativeTime value={domain.createdAt} /></td>
                       <td className="px-4 py-2.5 text-right">
-                        <button
-                          type="button"
-                          onClick={(e) => { e.stopPropagation(); handleDelete(domain.id); }}
-                          className="ui-btn-danger"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Delete
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          {domain.status !== "verified" ? (
+                            <button
+                              type="button"
+                              disabled={verifyingId === domain.id}
+                              onClick={(e) => { e.stopPropagation(); setExpandedId(domain.id); void handleVerify(domain.id); }}
+                              className="ui-btn-secondary h-7 px-2.5 text-[11.5px]"
+                            >
+                              {verifyingId === domain.id ? "Checking..." : "Verify DNS"}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); handleDelete(domain.id); }}
+                            className="ui-btn-danger"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>,
                   ];
@@ -184,6 +218,17 @@ export function DomainsView() {
                             </div>
                             <span className="font-mono text-[11px] text-[var(--text-muted)]">{domain.id}</span>
                           </div>
+                          {verifyMessage?.id === domain.id ? (
+                            <div
+                              className={`mb-3 rounded-[9px] border px-3 py-2 text-[12px] ${
+                                verifyMessage.ok
+                                  ? "border-[rgba(29,122,86,0.26)] bg-[rgba(31,157,108,0.10)] text-[#1d7a56]"
+                                  : "border-[rgba(209,67,67,0.25)] bg-[rgba(209,67,67,0.08)] text-[#8e2828]"
+                              }`}
+                            >
+                              {verifyMessage.text}
+                            </div>
+                          ) : null}
                           <div className="overflow-x-auto rounded-[10px] border border-[var(--border)] bg-white">
                             <table className="w-full min-w-[680px] border-collapse text-left">
                               <thead>
@@ -195,6 +240,26 @@ export function DomainsView() {
                                 </tr>
                               </thead>
                               <tbody>
+                                {domain.verificationToken ? (
+                                  <tr className="border-b border-[var(--border)] align-top bg-[#f9fbff]">
+                                    <td className="px-4 py-3 font-mono text-[12px] text-[var(--text)]">TXT</td>
+                                    <td className="px-4 py-3">
+                                      <div className="flex items-start gap-2">
+                                        <span className="min-w-0 break-all font-mono text-[12px] text-[var(--text-muted)]">_dispatchr.{domain.name}</span>
+                                        <CopyButton value={`_dispatchr.${domain.name}`} label="Copy name" />
+                                      </div>
+                                    </td>
+                                    <td className="px-4 py-3">
+                                      <div className="flex items-start gap-2">
+                                        <span className="min-w-0 break-all font-mono text-[12px] text-[var(--text)]">{domain.verificationToken}</span>
+                                        <CopyButton value={domain.verificationToken} label="Copy value" />
+                                      </div>
+                                    </td>
+                                    <td className="px-4 py-3 text-[12px] font-medium text-[#2752e7]">
+                                      Ownership
+                                    </td>
+                                  </tr>
+                                ) : null}
                                 {domain.records.map((rec, idx) => (
                                   <tr key={`${domain.id}-${rec.record}-${idx}`} className="border-b border-[var(--border)] last:border-b-0 align-top">
                                     <td className="px-4 py-3 font-mono text-[12px] text-[var(--text)]">{rec.type}</td>

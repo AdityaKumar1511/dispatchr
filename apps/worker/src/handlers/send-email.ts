@@ -18,6 +18,7 @@ import {
 } from "@dispatchr/providers";
 import { enqueueWebhookDeliveries } from "@dispatchr/webhooks";
 import type PgBoss from "pg-boss";
+import { resolveTeamEmailProvider } from "../lib/team-smtp.js";
 import { injectOpenPixel, rewriteTrackedLinks } from "../lib/tracking.js";
 
 export const SEND_EMAIL_QUEUE = "send-email";
@@ -185,9 +186,11 @@ export async function handleSendEmailJob(
     })),
   };
 
+  let resolved: Awaited<ReturnType<typeof resolveTeamEmailProvider>> | undefined;
   try {
+    resolved = await resolveTeamEmailProvider(db, provider, email.teamId);
     const raw = await buildRawMimeMessage(message);
-    const { providerId } = await provider.send({ ...message, raw });
+    const { providerId } = await resolved.provider.send({ ...message, raw });
 
     let sentEvent: EmailEvent | undefined;
 
@@ -208,7 +211,7 @@ export async function handleSendEmailJob(
           type: "sent",
           recipient: email.to[0] ?? null,
           payload: {
-            provider: provider.name,
+            provider: resolved?.providerLabel ?? provider.name,
             provider_id: providerId,
           },
         })
@@ -220,7 +223,7 @@ export async function handleSendEmailJob(
     await dispatchEmailEventWebhooks(db, boss, email, sentEvent);
 
     console.log(
-      `[worker] Sent email ${email.id} via ${provider.name} (providerId=${providerId})`,
+      `[worker] Sent email ${email.id} via ${resolved.providerLabel} (providerId=${providerId})`,
     );
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : String(err);
@@ -277,6 +280,8 @@ export async function handleSendEmailJob(
     console.error(
       `[worker] Permanently failed email ${email.id} after ${attempt} attempts: ${errorMessage}`,
     );
+  } finally {
+    resolved?.close?.();
   }
 }
 

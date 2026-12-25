@@ -498,47 +498,75 @@ describe("API permissions and management endpoints", () => {
     });
     expect(unverifiedSend.status).toBe(403);
 
-    const createDomain = await app.request("/domains", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${fullToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ name: "mail.acme.io" }),
-    });
-    expect(createDomain.status).toBe(201);
-    const domainBody = (await createDomain.json()) as {
-      id: string;
-      status: string;
-      records: Array<{ record: string }>;
-    };
-    expect(domainBody.status).toBe("verified");
-    expect(domainBody.records.map((r) => r.record)).toEqual([
-      "DKIM",
-      "SPF",
-      "DMARC",
-    ]);
+    const prevAllow = process.env.ALLOW_UNVERIFIED_DOMAINS;
+    try {
+      delete process.env.ALLOW_UNVERIFIED_DOMAINS;
+      const pendingDomain = await app.request("/domains", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${fullToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name: "pending.acme.io" }),
+      });
+      expect(pendingDomain.status).toBe(201);
+      const pendingBody = (await pendingDomain.json()) as {
+        id: string;
+        status: string;
+        verification_token: string | null;
+      };
+      expect(pendingBody.status).toBe("pending");
+      expect(pendingBody.verification_token).toMatch(/^dispatchr-verify=/);
 
-    const allowedSend = await app.request("/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${fullToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "Team <no-reply@mail.acme.io>",
-        to: "user@example.org",
-        subject: "Allowed now",
-        text: "Works!",
-      }),
-    });
-    expect(allowedSend.status).toBe(200);
+      process.env.ALLOW_UNVERIFIED_DOMAINS = "true";
+      const createDomain = await app.request("/domains", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${fullToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ name: "mail.acme.io" }),
+      });
+      expect(createDomain.status).toBe(201);
+      const domainBody = (await createDomain.json()) as {
+        id: string;
+        status: string;
+        records: Array<{ record: string }>;
+      };
+      expect(domainBody.status).toBe("verified");
+      expect(domainBody.records.map((r) => r.record)).toEqual([
+        "DKIM",
+        "SPF",
+        "DMARC",
+      ]);
 
-    const delDomain = await app.request(`/domains/${domainBody.id}`, {
-      method: "DELETE",
-      headers: { Authorization: `Bearer ${fullToken}` },
-    });
-    expect(delDomain.status).toBe(200);
+      const allowedSend = await app.request("/emails", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${fullToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          from: "Team <no-reply@mail.acme.io>",
+          to: "user@example.org",
+          subject: "Allowed now",
+          text: "Works!",
+        }),
+      });
+      expect(allowedSend.status).toBe(200);
+
+      const delDomain = await app.request(`/domains/${domainBody.id}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${fullToken}` },
+      });
+      expect(delDomain.status).toBe(200);
+    } finally {
+      if (prevAllow === undefined) {
+        delete process.env.ALLOW_UNVERIFIED_DOMAINS;
+      } else {
+        process.env.ALLOW_UNVERIFIED_DOMAINS = prevAllow;
+      }
+    }
   });
 
   it("creates, lists, and deletes suppressions", async () => {

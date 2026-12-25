@@ -33,6 +33,12 @@ export const emailStatusEnum = pgEnum("email_status", [
   "canceled",
 ]);
 
+export const teamRoleEnum = pgEnum("team_role", [
+  "owner",
+  "admin",
+  "member",
+]);
+
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
   email: text("email").notNull().unique(),
@@ -129,7 +135,8 @@ export const domains = pgTable(
     name: text("name").notNull(),
     status: domainStatusEnum("status").notNull().default("pending"),
     dkimTokens: jsonb("dkim_tokens").$type<string[]>().notNull().default([]),
-    region: text("region").notNull().default("us-east-1"),
+    verificationToken: text("verification_token"),
+    region: text("region").notNull().default("smtp"),
     trackOpens: boolean("track_opens").notNull().default(false),
     trackClicks: boolean("track_clicks").notNull().default(false),
     verifiedAt: timestamp("verified_at", { withTimezone: true }),
@@ -141,6 +148,62 @@ export const domains = pgTable(
     uniqueIndex("domains_team_id_name_idx").on(table.teamId, table.name),
   ],
 );
+
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    teamId: uuid("team_id")
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    role: teamRoleEnum("role").notNull().default("member"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    uniqueIndex("team_members_team_id_user_id_idx").on(
+      table.teamId,
+      table.userId,
+    ),
+    index("team_members_user_id_idx").on(table.userId),
+  ],
+);
+
+export const teamSmtpConfigs = pgTable("team_smtp_configs", {
+  teamId: uuid("team_id")
+    .primaryKey()
+    .references(() => teams.id, { onDelete: "cascade" }),
+  host: text("host").notNull(),
+  port: integer("port").notNull().default(587),
+  secure: boolean("secure").notNull().default(false),
+  username: text("username").notNull().default(""),
+  encryptedPass: text("encrypted_pass").notNull().default(""),
+  fromEmail: text("from_email"),
+  verifiedAt: timestamp("verified_at", { withTimezone: true }),
+  lastError: text("last_error"),
+  createdAt: timestamp("created_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
+
+export const teamRateLimits = pgTable("team_rate_limits", {
+  teamId: uuid("team_id")
+    .primaryKey()
+    .references(() => teams.id, { onDelete: "cascade" }),
+  windowStart: timestamp("window_start", { withTimezone: true }).notNull(),
+  count: integer("count").notNull().default(0),
+  prevCount: integer("prev_count").notNull().default(0),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .notNull(),
+});
 
 export const apiKeys = pgTable("api_keys", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -369,6 +432,12 @@ export type WebhookDelivery = typeof webhookDeliveries.$inferSelect;
 export type NewWebhookDelivery = typeof webhookDeliveries.$inferInsert;
 export type TrackedLink = typeof trackedLinks.$inferSelect;
 export type NewTrackedLink = typeof trackedLinks.$inferInsert;
+export type TeamMember = typeof teamMembers.$inferSelect;
+export type NewTeamMember = typeof teamMembers.$inferInsert;
+export type TeamSmtpConfig = typeof teamSmtpConfigs.$inferSelect;
+export type NewTeamSmtpConfig = typeof teamSmtpConfigs.$inferInsert;
+export type TeamRateLimit = typeof teamRateLimits.$inferSelect;
+export type NewTeamRateLimit = typeof teamRateLimits.$inferInsert;
 export type ApiKeyRateLimit = typeof apiKeyRateLimits.$inferSelect;
 export type NewApiKeyRateLimit = typeof apiKeyRateLimits.$inferInsert;
 export type IdempotencyKey = typeof idempotencyKeys.$inferSelect;
