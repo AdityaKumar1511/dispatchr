@@ -28,22 +28,22 @@ const features = [
     icon: KeyRound,
     tint: "#0f141c",
     bg: "rgba(15,20,28,0.07)",
-    title: "Hashed API keys",
-    description: "Scoped keys stored as SHA-256 hashes and shown once on creation.",
+    title: "OAuth & hashed API keys",
+    description: "Sign in with GitHub or Google, manage team roles, and issue SHA-256 hashed keys.",
   },
   {
     icon: ShieldBan,
     tint: "#b84d4d",
     bg: "rgba(184,77,77,0.10)",
-    title: "Suppression list",
-    description: "Block bounces, complaints, or manual addresses before sending.",
+    title: "DNS verification & suppressions",
+    description: "Verify domain ownership via DNS TXT and block bounces or manual addresses.",
   },
   {
     icon: Server,
     tint: "#1f9d6c",
     bg: "rgba(31,157,108,0.10)",
-    title: "Bring your own SMTP",
-    description: "Works with Mailpit locally or any relay — Brevo, Resend, or Gmail.",
+    title: "Per-workspace BYO-SMTP",
+    description: "Each team connects its own SMTP relay — encrypted at rest with AES-256-GCM.",
   },
 ];
 

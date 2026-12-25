@@ -19,8 +19,8 @@ const steps = [
     dot: "#2752e7",
   },
   {
-    title: "Worker sends via SMTP",
-    body: "Delivers through Mailpit locally or any real SMTP relay.",
+    title: "Worker sends via BYO-SMTP",
+    body: "Decrypts each workspace's SMTP relay and sends with automatic retries.",
     dot: "#2752e7",
   },
   {

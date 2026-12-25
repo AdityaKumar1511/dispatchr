@@ -39,15 +39,15 @@ const STEPS = [
   {
     num: "01",
     icon: Server,
-    title: "Run Dispatchr",
-    desc: "Start Postgres, API, worker, and dashboard locally with one command.",
+    title: "Sign in with OAuth",
+    desc: "Start with GitHub or Google — no personal email setup required.",
     href: "#quickstart",
   },
   {
     num: "02",
     icon: KeyRound,
-    title: "Connect SMTP",
-    desc: "Keep Mailpit for dev or plug in Gmail, Brevo, or Resend SMTP.",
+    title: "Connect BYO-SMTP & DNS",
+    desc: "Add your encrypted SMTP relay in Settings and verify domain TXT ownership.",
     href: "#features",
   },
   {

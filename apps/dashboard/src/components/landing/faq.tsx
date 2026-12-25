@@ -5,20 +5,20 @@ import { useState } from "react";
 
 const faqs = [
   {
+    q: "How does authentication work?",
+    a: "Sign in with GitHub or Google OAuth (no personal SMTP needed), or enable email/password with branded verification and password-reset emails. Each workspace supports owner, admin, and member roles.",
+  },
+  {
+    q: "Do users share my SMTP credentials?",
+    a: "No. Global SMTP fallback defaults to false — every workspace connects its own SMTP relay in Settings, encrypted at rest with AES-256-GCM, and verifies domain ownership via a DNS TXT record.",
+  },
+  {
     q: "Is it really free?",
     a: "The software is free and open source (MIT). You bring any SMTP relay you already have — Mailpit for local dev, or free tiers from providers like Brevo or Resend for real sending.",
   },
   {
     q: "Does it guarantee inbox delivery?",
     a: "No. Deliverability depends on your SMTP relay, domain authentication (SPF, DKIM, DMARC), and sending reputation. Dispatchr handles the API, queue, tracking, and logs; your provider handles delivery.",
-  },
-  {
-    q: "How is it different from Resend?",
-    a: "Dispatchr is self-hosted, so you own your data and run it on your infrastructure. You bring your own SMTP relay instead of paying per-email SaaS pricing. The API feels familiar to Resend users.",
-  },
-  {
-    q: "What stack is it built with?",
-    a: "TypeScript, Hono (API), Next.js (dashboard), Postgres + pg-boss (queue), and a worker. It runs with a single Docker Compose setup.",
   },
 ];
 

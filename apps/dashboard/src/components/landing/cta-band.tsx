@@ -19,9 +19,9 @@ export function CtaBand({ isLoggedIn }: { isLoggedIn: boolean }) {
           <h2 className="mx-auto max-w-[520px] text-[28px] font-bold leading-[1.1] tracking-[-0.035em] text-[#0f141c] sm:text-[34px]">
             Send your first email in 5 minutes.
           </h2>
-          <p className="mx-auto mt-2.5 max-w-[440px] text-[13.5px] leading-[1.55] text-[#667080]">
-            Self-host Dispatchr, plug in your SMTP relay, and ship with an API you
-            already know.
+          <p className="mx-auto mt-2.5 max-w-[460px] text-[13.5px] leading-[1.55] text-[#667080]">
+            Self-host Dispatchr, sign in with GitHub or Google, connect your own
+            SMTP relay, and ship with an API you already know.
           </p>
           <div className="mt-6 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
             <Link href={isLoggedIn ? "/dashboard" : "/signup"} className="btn-primary w-full sm:w-auto">
