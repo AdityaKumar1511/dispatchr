@@ -4,6 +4,15 @@ import { getDb } from "@/lib/db";
 import { generateApiKey } from "@/lib/keys";
 import { getDashboardContext } from "@/lib/session";
 
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 export async function POST(request: NextRequest) {
   const ctx = await getDashboardContext();
   if (!ctx) {
@@ -37,26 +46,30 @@ export async function POST(request: NextRequest) {
   const timestamp = new Date().toISOString();
   const subject =
     body.subject?.trim() ||
-    `Dispatchr live probe · ${timestamp.slice(11, 19)} UTC`;
+    `Dispatchr test email · ${timestamp.slice(11, 19)} UTC`;
+
+  const safeTeamName = escapeHtml(ctx.team.name);
+  const safeToAddress = escapeHtml(toAddress);
+  const safeTimestamp = escapeHtml(timestamp);
 
   const html = `<!doctype html>
 <html>
-  <body style="margin:0;padding:24px;background:#020202;color:#eee3d1;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;">
-    <div style="max-width:520px;border:1px solid rgba(238,227,209,0.2);background:#0c0c0e;padding:24px;">
-      <div style="font-size:10px;letter-spacing:0.16em;text-transform:uppercase;color:#f85e34;font-weight:700;margin-bottom:12px;">
-        DISPATCHR // MISSION CONTROL PROBE
+  <body style="margin:0;padding:24px;background:#f6f7f9;color:#0f141c;font-family:ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+    <div style="max-width:520px;margin:0 auto;border:1px solid #eaedf1;border-radius:16px;background:#ffffff;padding:28px;box-shadow:0 6px 20px rgba(15,20,28,0.05);">
+      <div style="font-size:16px;font-weight:700;letter-spacing:-0.02em;color:#0f141c;margin-bottom:16px;">
+        <span style="display:inline-block;width:10px;height:10px;border-radius:999px;background:#3b82f6;margin-right:6px;"></span>dispatchr
       </div>
-      <h1 style="margin:0 0 12px;font-size:20px;color:#eee3d1;font-family:system-ui,sans-serif;">
+      <h1 style="margin:0 0 10px;font-size:20px;font-weight:700;letter-spacing:-0.02em;color:#0f141c;">
         Pipeline verification passed
       </h1>
-      <p style="margin:0 0 16px;font-size:14px;line-height:1.6;color:rgba(238,227,209,0.75);font-family:system-ui,sans-serif;">
-        This test dispatch was submitted through <strong style="color:#eee3d1;">POST /emails</strong>,
-        persisted in Postgres, and queued on <code style="color:#f8a351;">send-email</code>.
+      <p style="margin:0 0 18px;font-size:14px;line-height:1.6;color:#667080;">
+        This test email was submitted through <strong style="color:#0f141c;">POST /emails</strong>,
+        persisted in Postgres, and queued on <code style="background:#f2f4f7;padding:2px 6px;border-radius:6px;font-size:12px;color:#0f141c;">send-email</code>.
       </p>
-      <table style="width:100%;border-collapse:collapse;font-size:12px;color:#eee3d1;">
-        <tr><td style="padding:6px 0;color:rgba(238,227,209,0.5);">Workspace</td><td style="padding:6px 0;">${ctx.team.name}</td></tr>
-        <tr><td style="padding:6px 0;color:rgba(238,227,209,0.5);">Recipient</td><td style="padding:6px 0;">${toAddress}</td></tr>
-        <tr><td style="padding:6px 0;color:rgba(238,227,209,0.5);">Timestamp</td><td style="padding:6px 0;color:#f8a351;">${timestamp}</td></tr>
+      <table style="width:100%;border-collapse:collapse;font-size:13px;border-top:1px solid #eaedf1;">
+        <tr><td style="padding:10px 0 6px;color:#667080;">Workspace</td><td style="padding:10px 0 6px;text-align:right;font-weight:500;color:#0f141c;">${safeTeamName}</td></tr>
+        <tr><td style="padding:6px 0;color:#667080;">Recipient</td><td style="padding:6px 0;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#0f141c;">${safeToAddress}</td></tr>
+        <tr><td style="padding:6px 0 0;color:#667080;">Timestamp</td><td style="padding:6px 0 0;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#2752e7;">${safeTimestamp}</td></tr>
       </table>
     </div>
   </body>
