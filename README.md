@@ -431,7 +431,9 @@ Dispatchr ships ready-to-deploy configs for a **$0/month** stack:
    - `GITHUB_CLIENT_ID` & `GITHUB_CLIENT_SECRET` (and/or Google OAuth vars)
 4. **OAuth callback:** Add `https://<project>.vercel.app/api/auth/callback/github` (or `/google`) to your OAuth App's Redirect URIs.
 
-> **Note:** On Render's free plan, the service sleeps when idle; the first request after inactivity may take ~30–50 seconds to wake up.
+> **Note:** On Render's free plan:
+> - Outbound SMTP ports **25, 465, and 587** are **blocked** by Render (ports 465 and 587 open on paid Render plans; port 25 is always blocked). For real SMTP sending on standard ports, run **Option 2 (Docker Compose on a VPS)** or upgrade Render to a paid plan — or configure a BYO-SMTP relay that accepts an alternate unblocked port (e.g. `2525`, if your relay supports it).
+> - Free web services sleep when idle; the first request after inactivity takes ~30–50 seconds to wake up, and scheduled sends/retries do not run while asleep.
 
 ### Option 2 — Self-hosted VPS (Docker Compose)
 
