@@ -25,6 +25,10 @@
     <a href="#api-reference">API Reference</a> ·
     <a href="#production-deployment">Deploy</a>
   </p>
+
+  <br />
+
+  <img src="docs/screenshot.jpg" alt="Dispatchr landing page preview" width="100%" />
 </div>
 
 ---
@@ -256,16 +260,21 @@ dispatchr/
 ├── apps/
 │   ├── api/          # Hono REST API, DNS verification, rate limits & tracking
 │   ├── worker/       # pg-boss email sender (BYO-SMTP) & webhook delivery worker
-│   └── dashboard/    # Next.js 15 dashboard, OAuth/auth & marketing landing page
+│   └── dashboard/    # Next.js 15 dashboard, OAuth/auth, landing page & vercel.json
 ├── packages/
 │   ├── db/           # Drizzle schema, AES-256-GCM crypto, migrations & seed
 │   ├── providers/    # EmailProvider interface & SMTP provider (nodemailer)
 │   ├── webhooks/     # HMAC signing & SSRF-safe webhook HTTP delivery
 │   └── sdk/          # @dispatchr/sdk TypeScript client
+├── docs/             # Logo & README preview assets
 ├── examples/
 │   └── webhook-receiver.ts
+├── scripts/
+│   └── start-combined.mjs   # Runs DB migrations, then API + worker together
+├── Dockerfile.render        # Combined free-tier API + worker image for Render
+├── render.yaml              # Render Blueprint (free web service)
 ├── docker-compose.yml       # Local development (includes Mailpit)
-└── docker-compose.prod.yml  # Production (enforces secrets, omits Mailpit)
+└── docker-compose.prod.yml  # Production VPS (enforces secrets, omits Mailpit)
 ```
 
 ---
@@ -305,6 +314,7 @@ pnpm db:seed     # Seed a default team & API key
 |---|---|---|
 | `DATABASE_URL` | `postgresql://dispatchr:dispatchr@localhost:5432/dispatchr` | Postgres connection string |
 | `ENCRYPTION_KEY` | *(required in prod)* | 64-char hex key for AES-256-GCM encryption of workspace SMTP passwords |
+| `ALLOW_PRIVATE_SMTP` | `false` | Set `true` only for single-team local dev to allow localhost/private BYO-SMTP hosts (e.g. Mailpit) |
 | `ALLOW_GLOBAL_SMTP_FALLBACK` | `false` | Set `true` only for single-team local dev to fall back to `.env` `SMTP_*` |
 | `PORT` | `3001` | API server port |
 | `HOST` | `0.0.0.0` | API bind address |
@@ -338,7 +348,7 @@ Authenticate API requests with `Authorization: Bearer re_your_api_key`. Keys are
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| `GET` | `/health` | Public | Health check (`{ ok: true }`) |
+| `GET` | `/health` | Public | Health check (`{ "status": "ok", "service": "api" }`) |
 | `GET` | `/` | Public | Service metadata |
 | `POST` | `/emails` | API key | Send or schedule an email (supports `Idempotency-Key`) |
 | `GET` | `/emails` | API key | List emails with filtering & pagination |
@@ -376,7 +386,8 @@ Authenticate API requests with `Authorization: Bearer re_your_api_key`. Keys are
 - **Fail-closed sending:** `ALLOW_GLOBAL_SMTP_FALLBACK=false` by default so tenants never send through server `.env` credentials.
 - **Hashed API keys:** generated once and stored only as SHA-256 hashes.
 - **Signed webhooks:** every delivery includes `X-Dispatchr-Signature` (`sha256=...` HMAC of `${timestamp}.${rawBody}`), `X-Dispatchr-Timestamp`, and `X-Dispatchr-Id`.
-- **SSRF protection:** webhook delivery validates URLs, resolves DNS, pins resolved IPs, blocks private/loopback/link-local ranges, and re-validates redirects (`ALLOW_PRIVATE_WEBHOOKS=true` bypasses only in local dev).
+- **SSRF protection:** both webhook delivery and BYO-SMTP connections validate hosts, resolve DNS, block private/loopback/link-local IP ranges, and pin resolved IPs for webhooks (`ALLOW_PRIVATE_WEBHOOKS=true` / `ALLOW_PRIVATE_SMTP=true` bypass only for local dev).
+- **Role & input hardening:** workspace mutations enforce `owner`/`admin` roles, route params validate UUIDs, and the dashboard sets standard security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
 - **Sandboxed previews & escaped templates:** dashboard HTML previews render in an `<iframe sandbox="">`, and auth/test email templates escape dynamic values.
 - **Per-team rate limiting:** prevents users from bypassing quotas by creating multiple API keys.
 
@@ -390,14 +401,38 @@ Authenticate API requests with `Authorization: Bearer re_your_api_key`. Keys are
 
 ## Production deployment
 
+### Option 1 — Free cloud tier (Neon + Render + Vercel)
+
+Dispatchr ships ready-to-deploy configs for a **$0/month** stack:
+
+1. **Database ([Neon](https://neon.tech)):** Create a Postgres project and copy the **direct** (non-`-pooler`) connection string with `?sslmode=verify-full`.
+2. **API + Worker ([Render](https://render.com)):** Deploy from the included [render.yaml](render.yaml) Blueprint. It builds [Dockerfile.render](Dockerfile.render) (running `packages/db` migrations automatically via [scripts/start-combined.mjs](scripts/start-combined.mjs) before starting both the API and worker). Set:
+   - `DATABASE_URL` — your Neon connection string
+   - `ENCRYPTION_KEY` — 64-char hex key
+   - `TRACKING_BASE_URL` — your assigned `https://<service>.onrender.com` URL
+3. **Dashboard ([Vercel](https://vercel.com)):** Import this repo with **Root Directory** set to `apps/dashboard` and **Framework Preset** set to `Next.js` (uses [apps/dashboard/vercel.json](apps/dashboard/vercel.json)). Set:
+   - `DATABASE_URL` — same Neon Postgres URL
+   - `ENCRYPTION_KEY` — **exact same** 64-char hex key as Render
+   - `BETTER_AUTH_SECRET` — random 32+ char string
+   - `BETTER_AUTH_URL` — your `https://<project>.vercel.app` URL (no trailing slash)
+   - `NEXT_PUBLIC_APP_URL` — same Vercel URL (**save as Type: `Config`**, not `Secret`, on Vercel)
+   - `API_BASE_URL` — your `https://<service>.onrender.com` URL (no trailing slash)
+   - `ALLOW_GLOBAL_SMTP_FALLBACK=false`, `ALLOW_PRIVATE_SMTP=false`, `ALLOW_UNVERIFIED_DOMAINS=false`, `ENABLE_EMAIL_PASSWORD_AUTH=false`
+   - `GITHUB_CLIENT_ID` & `GITHUB_CLIENT_SECRET` (and/or Google OAuth vars)
+4. **OAuth callback:** Add `https://<project>.vercel.app/api/auth/callback/github` (or `/google`) to your OAuth App's Redirect URIs.
+
+> **Note:** On Render's free plan, the service sleeps when idle; the first request after inactivity may take ~30–50 seconds to wake up.
+
+### Option 2 — Self-hosted VPS (Docker Compose)
+
 Use `docker-compose.prod.yml` (omits Mailpit and enforces required secrets):
 
 ```bash
 # Required in .env for production:
 #   ENCRYPTION_KEY=<64-char-hex-key>
 #   BETTER_AUTH_SECRET=<random-32+-char-string>
-#   SMTP_HOST=smtp.your-relay.com        # required by compose
 #   ALLOW_GLOBAL_SMTP_FALLBACK=false
+#   ALLOW_PRIVATE_SMTP=false
 #   ALLOW_UNVERIFIED_DOMAINS=false
 #   ALLOW_PRIVATE_WEBHOOKS=false
 #   ENABLE_EMAIL_PASSWORD_AUTH=false     # recommended with GitHub/Google OAuth
@@ -406,6 +441,8 @@ Use `docker-compose.prod.yml` (omits Mailpit and enforces required secrets):
 #   BETTER_AUTH_URL=https://mail.yourdomain.com
 #   NEXT_PUBLIC_APP_URL=https://mail.yourdomain.com
 #   TRACKING_BASE_URL=https://api.yourdomain.com
+#   # Optional (only needed if email/password auth or global fallback is enabled):
+#   # SMTP_HOST=smtp.your-relay.com
 
 docker compose -f docker-compose.prod.yml up --build -d
 ```
