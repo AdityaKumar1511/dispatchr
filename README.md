@@ -8,6 +8,9 @@
   </p>
 
   <p>
+    <a href="https://dispatchr-mauve.vercel.app/">
+      <img src="https://img.shields.io/badge/Live%20Demo-dispatchr--mauve.vercel.app-0f141c?style=flat-square&logo=vercel&logoColor=white" alt="Live Demo" />
+    </a>
     <a href="https://github.com/AdityaKumar1511/dispatchr/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/AdityaKumar1511/dispatchr/ci.yml?branch=main&label=CI&style=flat-square" alt="CI status" />
     </a>
@@ -18,6 +21,7 @@
   </p>
 
   <p>
+    <a href="https://dispatchr-mauve.vercel.app/">Live Demo</a> ·
     <a href="#quickstart">Quickstart</a> ·
     <a href="#multi-user-saas-features">SaaS Features</a> ·
     <a href="#sending-to-real-inboxes">BYO-SMTP</a> ·
