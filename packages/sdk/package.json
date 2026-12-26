@@ -1,7 +1,8 @@
 {
-  "name": "@dispatchr/sdk",
+  "name": "dispatchr-sdk",
   "version": "0.1.0",
-  "private": true,
+  "description": "Zero-dependency TypeScript/JavaScript SDK for Dispatchr, the self-hosted, Resend-compatible email API.",
+  "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -10,6 +11,34 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     }
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AdityaKumar1511/dispatchr.git",
+    "directory": "packages/sdk"
+  },
+  "homepage": "https://dispatchr-mauve.vercel.app/",
+  "bugs": {
+    "url": "https://github.com/AdityaKumar1511/dispatchr/issues"
+  },
+  "keywords": [
+    "dispatchr",
+    "email",
+    "smtp",
+    "resend",
+    "transactional-email",
+    "sdk",
+    "typescript"
+  ],
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",

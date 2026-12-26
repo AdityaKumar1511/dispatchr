@@ -38,12 +38,28 @@ export interface SendEmailResponse {
 }
 
 export interface DomainRecord {
+  object?: "domain";
   id: string;
   name: string;
   status: "pending" | "verified" | "failed";
   region: string;
+  track_opens?: boolean;
+  track_clicks?: boolean;
   dkim_tokens: string[];
+  verification_token: string | null;
   verified_at: string | null;
+  created_at?: string;
+}
+
+export interface UpdateDomainPayload {
+  track_opens?: boolean;
+  track_clicks?: boolean;
+}
+
+export interface DeleteDomainResponse {
+  object: "domain";
+  id: string;
+  deleted: boolean;
 }
 
 export class DispatchrError extends Error {
@@ -69,6 +85,7 @@ export class Dispatchr {
       options?: SendEmailOptions,
     ) => Promise<SendEmailResponse>;
     get: (id: string) => Promise<Record<string, unknown>>;
+    cancel: (id: string) => Promise<Record<string, unknown>>;
   };
 
   public readonly domains: {
@@ -78,6 +95,9 @@ export class Dispatchr {
     }) => Promise<DomainRecord>;
     get: (id: string) => Promise<DomainRecord>;
     list: () => Promise<{ data: DomainRecord[] }>;
+    update: (id: string, payload: UpdateDomainPayload) => Promise<DomainRecord>;
+    verify: (id: string) => Promise<DomainRecord>;
+    delete: (id: string) => Promise<DeleteDomainResponse>;
   };
 
   constructor(apiKey: string, options: DispatchrOptions = {}) {
@@ -101,9 +121,19 @@ export class Dispatchr {
             : undefined,
         }),
       get: (id) =>
-        this.request<Record<string, unknown>>(`/emails/${encodeURIComponent(id)}`, {
-          method: "GET",
-        }),
+        this.request<Record<string, unknown>>(
+          `/emails/${encodeURIComponent(id)}`,
+          {
+            method: "GET",
+          },
+        ),
+      cancel: (id) =>
+        this.request<Record<string, unknown>>(
+          `/emails/${encodeURIComponent(id)}/cancel`,
+          {
+            method: "POST",
+          },
+        ),
     };
 
     this.domains = {
@@ -120,6 +150,25 @@ export class Dispatchr {
         this.request<{ data: DomainRecord[] }>("/domains", {
           method: "GET",
         }),
+      update: (id, payload) =>
+        this.request<DomainRecord>(`/domains/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        }),
+      verify: (id) =>
+        this.request<DomainRecord>(
+          `/domains/${encodeURIComponent(id)}/verify`,
+          {
+            method: "POST",
+          },
+        ),
+      delete: (id) =>
+        this.request<DeleteDomainResponse>(
+          `/domains/${encodeURIComponent(id)}`,
+          {
+            method: "DELETE",
+          },
+        ),
     };
   }
 

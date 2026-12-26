@@ -48,7 +48,7 @@ Teams love the developer experience of modern transactional email APIs like Rese
 - **Team workspaces & roles** — `team_members` table with `owner`, `admin`, and `member` roles managed right from **Settings**.
 - **Fast API, durable async delivery** — API validates, stores, and enqueues; the worker sends via SMTP with retries and exponential backoff (`pg-boss`).
 - **Built-in production basics** — idempotency keys, per-API-key **and** per-team sliding-window rate limiting, HMAC-signed webhooks with SSRF protection & replay, suppression lists, scheduled sends + cancel, and optional open/click tracking.
-- **TypeScript SDK & examples** — `@dispatchr/sdk` package plus a local webhook receiver example.
+- **TypeScript SDK & examples** — `dispatchr-sdk` package plus a local webhook receiver example.
 
 ---
 
@@ -212,8 +212,12 @@ Each workspace configures its own relay in **Dashboard → Settings → Workspac
 
 ## TypeScript SDK
 
+```bash
+npm install dispatchr-sdk
+```
+
 ```ts
-import { Dispatchr } from "@dispatchr/sdk";
+import { Dispatchr } from "dispatchr-sdk";
 
 const dispatchr = new Dispatchr(process.env.DISPATCHR_API_KEY!, {
   baseUrl: "http://localhost:3001",
@@ -269,7 +273,7 @@ dispatchr/
 │   ├── db/           # Drizzle schema, AES-256-GCM crypto, migrations & seed
 │   ├── providers/    # EmailProvider interface & SMTP provider (nodemailer)
 │   ├── webhooks/     # HMAC signing & SSRF-safe webhook HTTP delivery
-│   └── sdk/          # @dispatchr/sdk TypeScript client
+│   └── sdk/          # dispatchr-sdk TypeScript client
 ├── docs/             # Logo & README preview assets
 ├── examples/
 │   └── webhook-receiver.ts
