@@ -1,4 +1,16 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+
+if (process.env.RUN_MIGRATIONS !== "false") {
+  console.log("[combined] Running database migrations...");
+  const result = spawnSync(process.execPath, ["packages/db/dist/migrate.js"], {
+    stdio: "inherit",
+    env: process.env,
+  });
+  if (result.status !== 0) {
+    console.error(`[combined] Migration failed with exit code ${result.status ?? 1}.`);
+    process.exit(result.status ?? 1);
+  }
+}
 
 const children = [
   { name: "api", proc: spawn(process.execPath, ["apps/api/dist/index.js"], { stdio: "inherit" }) },
