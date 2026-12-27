@@ -184,6 +184,10 @@ textarea {
 }
 
 @media (max-width: 768px) {
+  .container-page {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
   .section-pad {
     padding-top: 36px;
     padding-bottom: 36px;

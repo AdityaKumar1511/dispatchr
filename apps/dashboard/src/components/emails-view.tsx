@@ -165,7 +165,7 @@ export function EmailsView({ defaultRecipient }: { defaultRecipient: string }) {
             View and inspect messages sent through this workspace.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setPolling((p) => !p)}

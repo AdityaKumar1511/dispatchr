@@ -91,7 +91,7 @@ export function DashboardPreview() {
                 {rows.map((row) => (
                   <div
                     key={row.to}
-                    className="grid grid-cols-[minmax(0,1fr)_82px_minmax(0,1fr)_40px] items-center gap-3 border-b border-[#f0f2f5] px-3 py-2 text-[11.5px] last:border-b-0"
+                    className="grid grid-cols-[minmax(0,1fr)_82px_40px] items-center gap-2.5 border-b border-[#f0f2f5] px-3 py-2 text-[11.5px] last:border-b-0 sm:grid-cols-[minmax(0,1fr)_82px_minmax(0,1fr)_40px] sm:gap-3"
                   >
                     <span className="truncate font-medium text-[#0f141c]">{row.to}</span>
                     <span
@@ -101,7 +101,7 @@ export function DashboardPreview() {
                       <span className="h-1.5 w-1.5 rounded-full" style={{ background: row.dot }} />
                       {row.status}
                     </span>
-                    <span className="truncate text-[#667080]">{row.subject}</span>
+                    <span className="hidden truncate text-[#667080] sm:block">{row.subject}</span>
                     <span className="text-right font-mono text-[10.5px] text-[#8c95a4]">{row.time}</span>
                   </div>
                 ))}

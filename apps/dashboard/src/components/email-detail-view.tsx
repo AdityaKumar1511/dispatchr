@@ -67,7 +67,7 @@ function TimelineIcon({ type }: { type: string }) {
 function MetaRow({ label, value, mono = false }: { label: string; value: React.ReactNode; mono?: boolean }) {
   if (value === null || value === undefined || value === "") return null;
   return (
-    <div className="grid grid-cols-[180px_minmax(0,1fr)] gap-4 border-b border-[var(--border)] py-3.5 last:border-b-0">
+    <div className="grid grid-cols-1 gap-1 border-b border-[var(--border)] py-3 sm:grid-cols-[180px_minmax(0,1fr)] sm:gap-4 sm:py-3.5 last:border-b-0">
       <dt className="text-[13px] text-[var(--text-muted)]">{label}</dt>
       <dd className={`min-w-0 text-[13px] text-[var(--text)] ${mono ? "font-mono text-[12px]" : ""}`}>{value}</dd>
     </div>
