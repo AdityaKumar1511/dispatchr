@@ -11,6 +11,8 @@ const VALID_STATUSES = new Set([
   "complained",
   "failed",
   "suppressed",
+  "canceled",
+  "uncertain",
 ]);
 
 export async function GET(request: NextRequest) {
@@ -44,7 +46,9 @@ export async function GET(request: NextRequest) {
           | "bounced"
           | "complained"
           | "failed"
-          | "suppressed",
+          | "suppressed"
+          | "canceled"
+          | "uncertain",
       ),
     );
   }
@@ -114,6 +118,7 @@ export async function GET(request: NextRequest) {
       subject: row.subject,
       status: row.status,
       providerId: row.providerId,
+      messageId: row.messageId,
       lastError: row.lastError,
       scheduledAt: row.scheduledAt ? row.scheduledAt.toISOString() : null,
       createdAt: row.createdAt.toISOString(),

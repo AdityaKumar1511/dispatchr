@@ -10,6 +10,16 @@ export function extractEmailAddress(mailbox: string): string {
   return trimmed.toLowerCase();
 }
 
+export function buildMessageId(from: string, emailId: string): string {
+  const address = extractEmailAddress(from);
+  const atIndex = address.lastIndexOf("@");
+  const domain =
+    atIndex > 0 && atIndex < address.length - 1
+      ? address.slice(atIndex + 1).replace(/[^a-z0-9.-]/gi, "")
+      : "dispatchr.local";
+  return `<${emailId}@${domain || "dispatchr.local"}>`;
+}
+
 export async function buildRawMimeMessage(
   input: SendEmailInput,
 ): Promise<Buffer> {
@@ -23,6 +33,7 @@ export async function buildRawMimeMessage(
     html: input.html,
     text: input.text,
     headers: input.headers,
+    ...(input.messageId ? { messageId: input.messageId } : {}),
     attachments: input.attachments?.map((att) => ({
       filename: att.filename,
       content:

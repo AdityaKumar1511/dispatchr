@@ -186,7 +186,7 @@ export type ValidatedSendEmailInput = z.infer<typeof sendEmailSchema>;
 export const listEmailsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(50),
   offset: z.coerce.number().int().min(0).default(0),
-  status: z.enum(["queued", "sent", "delivered", "bounced", "complained", "failed", "suppressed", "canceled"]).optional(),
+  status: z.enum(["queued", "sent", "delivered", "bounced", "complained", "failed", "suppressed", "canceled", "uncertain"]).optional(),
   scheduled: z.enum(["true", "false"]).optional().transform((v) => v === undefined ? undefined : v === "true"),
   after: z.string().datetime({ offset: true }).optional(),
   before: z.string().datetime({ offset: true }).optional(),

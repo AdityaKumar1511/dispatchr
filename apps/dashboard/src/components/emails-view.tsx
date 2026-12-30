@@ -33,7 +33,9 @@ const STATUS_OPTIONS = [
   "sent",
   "delivered",
   "failed",
+  "uncertain",
   "suppressed",
+  "canceled",
   "bounced",
   "complained",
 ] as const;

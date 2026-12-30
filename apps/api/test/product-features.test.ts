@@ -4,6 +4,7 @@ import type PgBoss from "pg-boss";
 import { Hono } from "hono";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
+import { computeIdempotencyExpiresAt, IDEMPOTENCY_TTL_MS } from "../src/routes/emails.js";
 import { createRateLimitMiddleware } from "../src/middleware/rate-limit.js";
 import { hashApiKey } from "../src/lib/keys.js";
 import type { AppEnv } from "../src/types.js";
@@ -282,6 +283,34 @@ describe("product features", () => {
     const body = await res.json() as any;
     expect(typeof body.id).toBe("string");
     expect(body.id).not.toBe("old-email");
+  });
+
+  it("extends idempotency TTL to scheduled_at + 24h for future scheduled sends", async () => {
+    const scheduledAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
+    const app = createApp(createMockDb(state), { send: bossSend } as unknown as PgBoss, provider);
+    const res = await app.request("/emails", {
+      method: "POST",
+      headers: { "content-type": "application/json", Authorization: `Bearer ${rawApiKey}`, "Idempotency-Key": "idem-sched" },
+      body: JSON.stringify({
+        from: "A <a@example.com>",
+        to: ["b@example.com"],
+        subject: "future",
+        text: "later",
+        scheduled_at: scheduledAt.toISOString(),
+      }),
+    });
+    expect(res.status).toBe(200);
+    const body = await res.json() as any;
+    expect(state.idempotency_keys).toHaveLength(1);
+    const storedExpiry = state.idempotency_keys[0].expiresAt as Date;
+    expect(storedExpiry.getTime()).toBe(scheduledAt.getTime() + IDEMPOTENCY_TTL_MS);
+
+    expect(state.emails[0].messageId).toBe(`<${body.id}@example.com>`);
+
+    const now = new Date("2026-12-30T10:00:00.000Z");
+    expect(computeIdempotencyExpiresAt(null, now).getTime()).toBe(now.getTime() + IDEMPOTENCY_TTL_MS);
+    const past = new Date("2026-12-20T10:00:00.000Z");
+    expect(computeIdempotencyExpiresAt(past, now).getTime()).toBe(now.getTime() + IDEMPOTENCY_TTL_MS);
   });
 });
 

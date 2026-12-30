@@ -387,6 +387,11 @@ Authenticate API requests with `Authorization: Bearer re_your_api_key`. Keys are
 | `GET` | `/t/o/:id.gif` | Public | Open tracking pixel (approximate) |
 | `GET` | `/t/c/:id` | Public | Click tracking redirect (`http`/`https` only) |
 
+### Idempotency & SMTP delivery semantics
+
+- **`Idempotency-Key` retention:** Keys are scoped per team and retained for `max(now + 24h, scheduled_at + 24h)`. Immediate sends expire 24 hours after intake; future scheduled sends stay protected until 24 hours after their scheduled time. Reusing a key with the same payload replays the original response; reusing it with a different payload returns `409 Conflict`. After expiry, the stale row is replaced and a new email is queued.
+- **Ambiguous post-`DATA` SMTP drops:** Each email is stamped with a pinned RFC 5322 `Message-ID` (`<email-uuid@domain>`) persisted before sending. If an SMTP connection drops or times out *after* `DATA` transmission starts (without an explicit `4xx`/`5xx` rejection), Dispatchr **pauses auto-retries**, sets the email status to **`uncertain`**, records the error & `Message-ID`, and emits an **`email.uncertain`** webhook so the workspace owner can check their relay logs before resending.
+
 ---
 
 ## Security & deliverability

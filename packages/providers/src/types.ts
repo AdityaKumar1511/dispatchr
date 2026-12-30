@@ -21,6 +21,7 @@ export interface SendEmailInput {
   headers?: Record<string, string>;
   tags?: EmailTag[];
   attachments?: EmailAttachment[];
+  messageId?: string;
   raw?: Buffer;
 }
 

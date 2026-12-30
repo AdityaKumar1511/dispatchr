@@ -13,6 +13,7 @@ import {
   lte,
   sql,
 } from "@dispatchr/db";
+import { buildMessageId } from "@dispatchr/providers";
 import { Hono } from "hono";
 import type PgBoss from "pg-boss";
 import { z } from "zod";
@@ -26,8 +27,19 @@ import { requireFullPermission } from "../middleware/auth.js";
 import type { AppEnv } from "../types.js";
 
 export const SEND_EMAIL_QUEUE = "send-email";
-const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
+export const IDEMPOTENCY_TTL_MS = 24 * 60 * 60 * 1000;
 const uuidSchema = z.string().uuid();
+
+export function computeIdempotencyExpiresAt(
+  scheduledAt: Date | null,
+  now: Date = new Date(),
+): Date {
+  const baseMs = now.getTime() + IDEMPOTENCY_TTL_MS;
+  if (!scheduledAt) {
+    return new Date(baseMs);
+  }
+  return new Date(Math.max(baseMs, scheduledAt.getTime() + IDEMPOTENCY_TTL_MS));
+}
 
 class IdempotencyReplayError extends Error {
   public readonly replay: { status: number; body: Record<string, unknown> };
@@ -77,6 +89,7 @@ function formatEmailSummary(
     status: row.status,
     last_event: lastEvent ?? row.status,
     provider_id: row.providerId,
+    message_id: row.messageId,
     last_error: row.lastError,
     scheduled_at: toIso(row.scheduledAt),
     created_at: row.createdAt.toISOString(),
@@ -228,7 +241,7 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
         let claimedIdempotencyId: string | null = null;
 
         if (idempotencyKey && requestHash) {
-          const expiresAt = new Date(Date.now() + IDEMPOTENCY_TTL_MS);
+          const expiresAt = computeIdempotencyExpiresAt(scheduledAt);
           const [claimed] = await tx
             .insert(idempotencyKeys)
             .values({
@@ -279,9 +292,13 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
           claimedIdempotencyId = claimed.id;
         }
 
+        const newEmailId = crypto.randomUUID();
+        const messageId = buildMessageId(fromMailbox.raw, newEmailId);
+
         const [inserted] = await tx
           .insert(emails)
           .values({
+            id: newEmailId,
             teamId: team.id,
             domainId: domain.id,
             from: fromMailbox.raw,
@@ -296,6 +313,7 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
             tags: input.tags ?? null,
             attachments: attachments ?? null,
             status: "queued",
+            messageId,
             scheduledAt,
           })
           .returning({ id: emails.id });

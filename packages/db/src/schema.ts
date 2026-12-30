@@ -31,6 +31,7 @@ export const emailStatusEnum = pgEnum("email_status", [
   "failed",
   "suppressed",
   "canceled",
+  "uncertain",
 ]);
 
 export const teamRoleEnum = pgEnum("team_role", [
@@ -258,6 +259,7 @@ export const emails = pgTable(
     attachments: jsonb("attachments").$type<EmailAttachmentRecord[]>(),
     status: emailStatusEnum("status").notNull().default("queued"),
     providerId: text("provider_id"),
+    messageId: text("message_id"),
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
     lastError: text("last_error"),
     createdAt: timestamp("created_at", { withTimezone: true })

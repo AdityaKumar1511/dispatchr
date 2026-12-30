@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, CheckCircle2, Clock, AlertCircle, ShieldBan } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, AlertCircle, AlertTriangle, ShieldBan } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { CopyButton } from "./copy-button";
@@ -25,6 +25,7 @@ interface EmailDetail {
   subject: string;
   status: string;
   providerId: string | null;
+  messageId: string | null;
   lastError: string | null;
   scheduledAt: string | null;
   createdAt: string;
@@ -57,6 +58,8 @@ function TimelineIcon({ type }: { type: string }) {
     case "bounced":
     case "complained":
       return <AlertCircle className={`${cls} text-[var(--danger)]`} />;
+    case "uncertain":
+      return <AlertTriangle className={`${cls} text-[#d97706]`} />;
     case "suppressed":
       return <ShieldBan className={`${cls} text-[var(--text-muted)]`} />;
     default:
@@ -159,9 +162,37 @@ export function EmailDetailView({ id }: { id: string }) {
               <MetaRow label="Subject" value={detail.subject} />
               <MetaRow label="Created" value={formatFull(detail.createdAt)} />
               {detail.scheduledAt ? <MetaRow label="Scheduled" value={formatFull(detail.scheduledAt)} /> : null}
+              {detail.messageId ? (
+                <MetaRow
+                  label="Message-ID"
+                  value={
+                    <span className="inline-flex max-w-full items-center gap-1.5">
+                      <span className="truncate">{detail.messageId}</span>
+                      <CopyButton value={detail.messageId} label="Copy Message-ID" />
+                    </span>
+                  }
+                  mono
+                />
+              ) : null}
               {detail.providerId ? <MetaRow label="Provider ID" value={detail.providerId} mono /> : null}
             </dl>
           </section>
+
+          {detail.status === "uncertain" ? (
+            <section className="rounded-[12px] border border-[rgba(217,119,6,0.35)] bg-[rgba(217,119,6,0.10)] px-4 py-3">
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#b45309]" />
+                <div className="min-w-0">
+                  <h2 className="text-[12.5px] font-semibold text-[#92400e]">
+                    Delivery uncertain — check relay logs before resending
+                  </h2>
+                  <p className="mt-1 text-[12px] leading-relaxed text-[#78350f]">
+                    The SMTP connection dropped or timed out after the message body (DATA) started transmitting. Automatic retries were paused to avoid duplicate sends. Search your SMTP relay logs for the pinned Message-ID above to confirm whether the relay accepted this email.
+                  </p>
+                </div>
+              </div>
+            </section>
+          ) : null}
 
           {detail.lastError ? (
             <section className="rounded-[12px] border border-[rgba(176,58,58,0.28)] bg-[rgba(176,58,58,0.08)] px-4 py-3">

@@ -55,6 +55,7 @@ export async function GET(
     })),
     status: email.status,
     providerId: email.providerId,
+    messageId: email.messageId,
     scheduledAt: email.scheduledAt ? email.scheduledAt.toISOString() : null,
     lastError: email.lastError,
     createdAt: email.createdAt.toISOString(),

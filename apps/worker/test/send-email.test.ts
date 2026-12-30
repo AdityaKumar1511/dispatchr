@@ -1,5 +1,9 @@
 import { type Database, getTableName } from "@dispatchr/db";
-import type { EmailProvider } from "@dispatchr/providers";
+import {
+  type EmailProvider,
+  isAmbiguousSmtpError,
+  SmtpAmbiguousError,
+} from "@dispatchr/providers";
 import { WEBHOOK_DELIVERY_QUEUE } from "@dispatchr/webhooks";
 import type PgBoss from "pg-boss";
 import crypto from "node:crypto";
@@ -308,5 +312,84 @@ describe("worker send-email suppression and retry handling", () => {
     expect(sentInput.html).toContain("mailto:x@example.com");
     expect(state.tracked_links.length).toBe(1);
     expect(state.tracked_links[0]?.url).toBe("https://example.com/a");
+  });
+
+  it("pins a stable Message-ID across retry attempts", async () => {
+    sendMock.mockRejectedValue(new Error("SMTP connection refused"));
+
+    await handleSendEmailJob(createWorkerMockDb(state), boss, provider, {
+      id: "job-pin-1",
+      name: SEND_EMAIL_QUEUE,
+      data: { emailId, attempt: 1 },
+      expireInSeconds: 900,
+    });
+    const firstMessageId = state.email?.messageId;
+    expect(firstMessageId).toBe(`<${emailId}@example.com>`);
+
+    await handleSendEmailJob(createWorkerMockDb(state), boss, provider, {
+      id: "job-pin-2",
+      name: SEND_EMAIL_QUEUE,
+      data: { emailId, attempt: 2 },
+      expireInSeconds: 900,
+    });
+
+    const firstCall = (sendMock.mock.calls[0] as unknown[])[0] as { messageId?: string };
+    const secondCall = (sendMock.mock.calls[1] as unknown[])[0] as { messageId?: string };
+    expect(firstCall.messageId).toBe(firstMessageId);
+    expect(secondCall.messageId).toBe(firstMessageId);
+  });
+
+  it("marks email 'uncertain', skips retries, and emits email.uncertain webhook on post-DATA disconnect", async () => {
+    state.endpoints = [
+      {
+        id: "endpoint-uncertain",
+        teamId,
+        url: "https://example.com/hook",
+        secret: "whsec_uncertain",
+        events: ["email.uncertain"],
+        active: true,
+      },
+    ];
+    sendMock.mockRejectedValue(
+      new SmtpAmbiguousError("Connection closed unexpectedly after DATA", {
+        code: "ECONNECTION",
+        messageId: `<${emailId}@example.com>`,
+      }),
+    );
+
+    await handleSendEmailJob(createWorkerMockDb(state), boss, provider, {
+      id: "job-uncertain",
+      name: SEND_EMAIL_QUEUE,
+      data: { emailId, attempt: 1 },
+      expireInSeconds: 900,
+    });
+
+    expect(state.email?.status).toBe("uncertain");
+    expect(state.email?.messageId).toBe(`<${emailId}@example.com>`);
+    expect(String(state.email?.lastError)).toContain("after DATA");
+    expect(state.events).toHaveLength(1);
+    expect(state.events[0]?.type).toBe("uncertain");
+    expect((state.events[0]?.payload as Record<string, unknown>)?.message_id).toBe(
+      `<${emailId}@example.com>`,
+    );
+    expect(state.deliveries).toHaveLength(1);
+    expect(state.deliveries[0]?.eventType).toBe("email.uncertain");
+    expect(bossSendMock).toHaveBeenCalledTimes(1);
+    expect(bossSendMock).toHaveBeenCalledWith(
+      WEBHOOK_DELIVERY_QUEUE,
+      { deliveryId: state.deliveries[0]?.id, attempt: 1 },
+      { retryLimit: 0 },
+    );
+  });
+});
+
+describe("isAmbiguousSmtpError", () => {
+  it("flags socket drop/timeout only after DATA starts and without 4xx/5xx rejection", () => {
+    expect(isAmbiguousSmtpError({ code: "ECONNECTION" }, true)).toBe(true);
+    expect(isAmbiguousSmtpError({ code: "ETIMEDOUT" }, true)).toBe(true);
+    expect(isAmbiguousSmtpError({ code: "ECONNECTION" }, false)).toBe(false);
+    expect(isAmbiguousSmtpError({ code: "EENVELOPE", responseCode: 550 }, true)).toBe(false);
+    expect(isAmbiguousSmtpError({ code: "EMESSAGE", responseCode: 451 }, true)).toBe(false);
+    expect(isAmbiguousSmtpError({ code: "EAUTH", responseCode: 535 }, true)).toBe(false);
   });
 });

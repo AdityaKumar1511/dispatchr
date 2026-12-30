@@ -11,10 +11,12 @@ import {
   trackedLinks,
 } from "@dispatchr/db";
 import {
+  buildMessageId,
   buildRawMimeMessage,
   type EmailProvider,
   extractEmailAddress,
   type SendEmailInput,
+  SmtpAmbiguousError,
 } from "@dispatchr/providers";
 import { enqueueWebhookDeliveries } from "@dispatchr/webhooks";
 import type PgBoss from "pg-boss";
@@ -168,6 +170,15 @@ export async function handleSendEmailJob(
     }
   }
 
+  const pinnedMessageId = email.messageId || buildMessageId(email.from, email.id);
+  if (!email.messageId) {
+    await db
+      .update(emails)
+      .set({ messageId: pinnedMessageId })
+      .where(eq(emails.id, email.id));
+    email.messageId = pinnedMessageId;
+  }
+
   const message: SendEmailInput = {
     from: email.from,
     to: email.to,
@@ -179,6 +190,7 @@ export async function handleSendEmailJob(
     text: email.text ?? undefined,
     headers: email.headers ?? undefined,
     tags: email.tags ?? undefined,
+    messageId: pinnedMessageId,
     attachments: email.attachments?.map((att) => ({
       filename: att.filename,
       content: att.content,
@@ -213,6 +225,7 @@ export async function handleSendEmailJob(
           payload: {
             provider: resolved?.providerLabel ?? provider.name,
             provider_id: providerId,
+            message_id: pinnedMessageId,
           },
         })
         .returning();
@@ -227,6 +240,46 @@ export async function handleSendEmailJob(
     );
   } catch (err) {
     const errorMessage = err instanceof Error ? err.message : String(err);
+
+    if (err instanceof SmtpAmbiguousError) {
+      let uncertainEvent: EmailEvent | undefined;
+
+      await db.transaction(async (tx) => {
+        await tx
+          .update(emails)
+          .set({
+            status: "uncertain",
+            lastError: errorMessage,
+            messageId: pinnedMessageId,
+          })
+          .where(eq(emails.id, email.id));
+
+        const [event] = await tx
+          .insert(emailEvents)
+          .values({
+            emailId: email.id,
+            type: "uncertain",
+            recipient: email.to[0] ?? null,
+            payload: {
+              error: errorMessage,
+              phase: err.phase,
+              code: err.code ?? null,
+              message_id: pinnedMessageId,
+              attempts: attempt,
+            },
+          })
+          .returning();
+
+        uncertainEvent = event;
+      });
+
+      await dispatchEmailEventWebhooks(db, boss, email, uncertainEvent);
+
+      console.warn(
+        `[worker] Uncertain delivery for email ${email.id} (messageId=${pinnedMessageId}); pausing retries: ${errorMessage}`,
+      );
+      return;
+    }
 
     if (attempt < MAX_ATTEMPTS) {
       const delaySeconds = RETRY_DELAYS_SECONDS[attempt - 1] ?? 3600;

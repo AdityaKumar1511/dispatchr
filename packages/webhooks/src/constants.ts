@@ -6,6 +6,7 @@ export const SUPPORTED_WEBHOOK_EVENTS = [
   "email.bounced",
   "email.failed",
   "email.suppressed",
+  "email.uncertain",
 ] as const;
 
 export type WebhookEventType = (typeof SUPPORTED_WEBHOOK_EVENTS)[number];
@@ -22,6 +23,7 @@ export const EMAIL_EVENT_TO_WEBHOOK_EVENT: Readonly<
   bounced: "email.bounced",
   failed: "email.failed",
   suppressed: "email.suppressed",
+  uncertain: "email.uncertain",
 };
 
 export const WEBHOOK_RETRY_DELAYS_SECONDS = [30, 120, 600, 3600] as const;

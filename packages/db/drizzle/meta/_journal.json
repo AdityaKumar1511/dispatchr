@@ -36,6 +36,13 @@
       "when": 1798226000000,
       "tag": "0004_saas_multi_tenant",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798627200000,
+      "tag": "0005_smtp_uncertain_and_message_id",
+      "breakpoints": true
     }
   ]
 }

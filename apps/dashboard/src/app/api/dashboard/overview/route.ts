@@ -71,6 +71,7 @@ export async function GET() {
     failed: 0,
     suppressed: 0,
     canceled: 0,
+    uncertain: 0,
   };
 
   for (const row of statusRows) {
@@ -113,7 +114,7 @@ export async function GET() {
       bucket.failed += row.count;
     } else if (row.status === "suppressed") {
       bucket.suppressed += row.count;
-    } else if (row.status === "queued") {
+    } else if (row.status === "queued" || row.status === "uncertain") {
       bucket.queued += row.count;
     }
   }
