@@ -10,9 +10,9 @@ export interface ResolvedProvider {
   close?: () => void;
 }
 
-export async function assertSafeSmtpHost(host: string): Promise<void> {
+export async function assertSafeSmtpHost(host: string): Promise<string | undefined> {
   if (process.env.ALLOW_PRIVATE_SMTP === "true") {
-    return;
+    return undefined;
   }
 
   const normalized = host.trim().toLowerCase().replace(/^\[|\]$/g, "");
@@ -26,7 +26,7 @@ export async function assertSafeSmtpHost(host: string): Promise<void> {
         `SMTP host resolves to a blocked private/internal IP (${normalized}).`,
       );
     }
-    return;
+    return normalized;
   }
 
   const addresses = await dns.lookup(normalized, { all: true, verbatim: true });
@@ -40,6 +40,8 @@ export async function assertSafeSmtpHost(host: string): Promise<void> {
       `SMTP host resolves to a blocked private/internal IP (${blocked.address}).`,
     );
   }
+
+  return addresses[0]!.address;
 }
 
 export async function resolveTeamEmailProvider(
@@ -55,14 +57,16 @@ export async function resolveTeamEmailProvider(
 
   const cfg = rows[0];
   if (cfg) {
-    await assertSafeSmtpHost(cfg.host);
+    const pinnedIp = await assertSafeSmtpHost(cfg.host);
     const pass = cfg.encryptedPass ? decryptSecret(cfg.encryptedPass) : undefined;
+    const isHostname = Boolean(pinnedIp && !net.isIP(cfg.host.trim().replace(/^\[|\]$/g, "")));
     const smtp = new SmtpProvider({
-      host: cfg.host,
+      host: pinnedIp ?? cfg.host,
       port: cfg.port,
       secure: cfg.secure,
       user: cfg.username || undefined,
       pass: pass || undefined,
+      ...(isHostname ? { servername: cfg.host.trim() } : {}),
     });
 
     return {

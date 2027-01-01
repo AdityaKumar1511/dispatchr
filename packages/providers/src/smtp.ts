@@ -55,6 +55,7 @@ export interface SmtpProviderConfig {
   user?: string;
   pass?: string;
   secure?: boolean;
+  servername?: string;
 }
 
 export class SmtpProvider implements EmailProvider {
@@ -77,6 +78,7 @@ export class SmtpProvider implements EmailProvider {
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 20_000,
+      ...(config.servername ? { tls: { servername: config.servername } } : {}),
       ...(user ? { auth: { user, pass: pass ?? "" } } : {}),
     });
   }

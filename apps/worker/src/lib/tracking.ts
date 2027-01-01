@@ -6,6 +6,35 @@ export interface TrackedLinkRecord {
 }
 
 const HREF_ATTR_REGEX = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+const SKIP_OR_TAG_REGEX =
+  /<!--[\s\S]*?-->|<script\b[^>]*>[\s\S]*?<\/script\s*>|<style\b[^>]*>[\s\S]*?<\/style\s*>|<pre\b[^>]*>[\s\S]*?<\/pre\s*>|<code\b[^>]*>[\s\S]*?<\/code\s*>|<[a-zA-Z][^>]*>/gi;
+
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+};
+
+function decodeHtmlEntities(value: string): string {
+  return value.replace(
+    /&(#x[0-9a-fA-F]+|#[0-9]+|amp|lt|gt|quot|apos);/g,
+    (match, entity: string) => {
+      const lower = entity.toLowerCase();
+      if (lower in NAMED_ENTITIES) return NAMED_ENTITIES[lower]!;
+      if (lower.startsWith("#x")) {
+        const code = Number.parseInt(lower.slice(2), 16);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+      }
+      if (lower.startsWith("#")) {
+        const code = Number.parseInt(lower.slice(1), 10);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+      }
+      return match;
+    },
+  );
+}
 
 function normalizeBaseUrl(baseUrl: string): string {
   return baseUrl.replace(/\/+$/, "");
@@ -41,21 +70,29 @@ export function rewriteTrackedLinks(
   const links: TrackedLinkRecord[] = [];
   const base = normalizeBaseUrl(baseUrl);
 
-  const rewritten = html.replace(
-    HREF_ATTR_REGEX,
-    (match: string, dq?: string, sq?: string, uq?: string) => {
-      const raw = dq ?? sq ?? uq ?? "";
-      if (!isTrackableHttpUrl(raw)) return match;
+  const rewritten = html.replace(SKIP_OR_TAG_REGEX, (segment: string) => {
+    // Only rewrite href attributes on real <a> / <area> opening tags outside comments/script/style/pre/code.
+    if (!/^<(?:a|area)\b/i.test(segment)) {
+      return segment;
+    }
 
-      const id = randomUUID();
-      links.push({ id, url: raw });
-      const tracked = `${base}/t/c/${id}`;
+    return segment.replace(
+      HREF_ATTR_REGEX,
+      (match: string, dq?: string, sq?: string, uq?: string) => {
+        const raw = dq ?? sq ?? uq ?? "";
+        const decoded = decodeHtmlEntities(raw).trim();
+        if (!isTrackableHttpUrl(decoded)) return match;
 
-      if (dq !== undefined) return `href="${tracked}"`;
-      if (sq !== undefined) return `href='${tracked}'`;
-      return `href=${tracked}`;
-    },
-  );
+        const id = randomUUID();
+        links.push({ id, url: decoded });
+        const tracked = `${base}/t/c/${id}`;
+
+        if (dq !== undefined) return `href="${tracked}"`;
+        if (sq !== undefined) return `href='${tracked}'`;
+        return `href=${tracked}`;
+      },
+    );
+  });
 
   return { html: rewritten, links };
 }

@@ -470,7 +470,10 @@ describe("API permissions and management endpoints", () => {
       id: created.id,
       prefix: created.prefix,
       name: "CI Key",
+      permission: "sending",
+      domain_id: domainId,
       last_used_at: null,
+      created_at: created.created_at,
     });
     expect(ciItem).not.toHaveProperty("keyHash");
     expect(ciItem).not.toHaveProperty("token");

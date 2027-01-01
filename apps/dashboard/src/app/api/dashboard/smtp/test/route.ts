@@ -1,3 +1,4 @@
+import net from "node:net";
 import { decryptSecret, eq, teamSmtpConfigs } from "@dispatchr/db";
 import { SmtpProvider } from "@dispatchr/providers";
 import { NextResponse } from "next/server";
@@ -31,8 +32,9 @@ export async function POST() {
     );
   }
 
+  let pinnedIp: string | undefined;
   try {
-    await assertSafeSmtpHost(cfg.host);
+    pinnedIp = await assertSafeSmtpHost(cfg.host);
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: err instanceof Error ? err.message : "Blocked SMTP host." },
@@ -54,12 +56,14 @@ export async function POST() {
     );
   }
 
+  const isHostname = Boolean(pinnedIp && !net.isIP(cfg.host.trim().replace(/^\[|\]$/g, "")));
   const provider = new SmtpProvider({
-    host: cfg.host,
+    host: pinnedIp ?? cfg.host,
     port: cfg.port,
     secure: cfg.secure,
     user: cfg.username || undefined,
     pass: pass || undefined,
+    ...(isHostname ? { servername: cfg.host.trim() } : {}),
   });
 
   try {

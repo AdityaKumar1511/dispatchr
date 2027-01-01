@@ -38,11 +38,51 @@ function computeRetryAfterSeconds(
   return Math.max(1, Math.ceil(remaining));
 }
 
-async function checkSlidingWindow(
-  db: Database,
-  scope: "api_key" | "team",
-  id: string,
+function evaluateWindow(
+  row: { windowStart: Date; count: number; prevCount: number } | undefined,
+  windowStart: Date,
+  windowMs: number,
+  windowSeconds: number,
   limit: number,
+  now: Date,
+) {
+  let currentWindowStart = row?.windowStart ?? windowStart;
+  let count = row?.count ?? 0;
+  let prevCount = row?.prevCount ?? 0;
+
+  if (currentWindowStart.getTime() === windowStart.getTime()) {
+    // same window
+  } else if (windowStart.getTime() - currentWindowStart.getTime() === windowMs) {
+    prevCount = count;
+    count = 0;
+    currentWindowStart = windowStart;
+  } else if (currentWindowStart.getTime() < windowStart.getTime()) {
+    prevCount = 0;
+    count = 0;
+    currentWindowStart = windowStart;
+  }
+
+  const elapsedMs = now.getTime() - currentWindowStart.getTime();
+  const overlap = Math.max(0, Math.min(1, (windowMs - elapsedMs) / windowMs));
+  const effective = count + prevCount * overlap;
+  const retryAfter = computeRetryAfterSeconds(currentWindowStart, windowSeconds, now);
+
+  return {
+    allowed: effective < limit,
+    currentWindowStart,
+    nextCount: count + 1,
+    prevCount,
+    remainingAfterIncrement: Math.max(0, Math.floor(limit - (count + 1 + prevCount * overlap))),
+    retryAfter,
+  };
+}
+
+async function checkBothSlidingWindows(
+  db: Database,
+  apiKeyId: string,
+  teamId: string | null,
+  apiKeyLimit: number,
+  teamLimit: number,
   windowSeconds: number,
   now: Date,
 ) {
@@ -50,85 +90,92 @@ async function checkSlidingWindow(
   const windowStart = new Date(Math.floor(now.getTime() / windowMs) * windowMs);
 
   return db.transaction(async (tx) => {
-    if (scope === "api_key") {
-      await tx.execute(
-        sql`insert into api_key_rate_limits (api_key_id, window_start, count, prev_count, updated_at)
-            values (${id}::uuid, ${windowStart.toISOString()}::timestamptz, 0, 0, now())
-            on conflict (api_key_id) do nothing`,
-      );
-    } else {
+    // Lock team first, then api_key (consistent lock order prevents deadlocks).
+    let teamRow: { windowStart: Date; count: number; prevCount: number } | undefined;
+    if (teamId) {
       await tx.execute(
         sql`insert into team_rate_limits (team_id, window_start, count, prev_count, updated_at)
-            values (${id}::uuid, ${windowStart.toISOString()}::timestamptz, 0, 0, now())
+            values (${teamId}::uuid, ${windowStart.toISOString()}::timestamptz, 0, 0, now())
             on conflict (team_id) do nothing`,
       );
+      const [foundTeam] = await tx
+        .select()
+        .from(teamRateLimits)
+        .where(eq(teamRateLimits.teamId, teamId))
+        .for("update")
+        .limit(1);
+      teamRow = foundTeam;
     }
 
-    const [row] =
-      scope === "api_key"
-        ? await tx
-            .select()
-            .from(apiKeyRateLimits)
-            .where(eq(apiKeyRateLimits.apiKeyId, id))
-            .for("update")
-            .limit(1)
-        : await tx
-            .select()
-            .from(teamRateLimits)
-            .where(eq(teamRateLimits.teamId, id))
-            .for("update")
-            .limit(1);
+    await tx.execute(
+      sql`insert into api_key_rate_limits (api_key_id, window_start, count, prev_count, updated_at)
+          values (${apiKeyId}::uuid, ${windowStart.toISOString()}::timestamptz, 0, 0, now())
+          on conflict (api_key_id) do nothing`,
+    );
+    const [keyRow] = await tx
+      .select()
+      .from(apiKeyRateLimits)
+      .where(eq(apiKeyRateLimits.apiKeyId, apiKeyId))
+      .for("update")
+      .limit(1);
 
-    if (!row) {
-      return { allowed: true as const, remaining: limit - 1, retryAfter: windowSeconds };
-    }
+    const keyEval = evaluateWindow(
+      keyRow,
+      windowStart,
+      windowMs,
+      windowSeconds,
+      apiKeyLimit,
+      now,
+    );
+    const teamEval = teamId
+      ? evaluateWindow(teamRow, windowStart, windowMs, windowSeconds, teamLimit, now)
+      : null;
 
-    let currentWindowStart = row.windowStart;
-    let count = row.count;
-    let prevCount = row.prevCount;
-
-    if (currentWindowStart.getTime() === windowStart.getTime()) {
-      // same window
-    } else if (windowStart.getTime() - currentWindowStart.getTime() === windowMs) {
-      prevCount = count;
-      count = 0;
-      currentWindowStart = windowStart;
-    } else if (currentWindowStart.getTime() < windowStart.getTime()) {
-      prevCount = 0;
-      count = 0;
-      currentWindowStart = windowStart;
-    }
-
-    const elapsedMs = now.getTime() - currentWindowStart.getTime();
-    const overlap = Math.max(0, Math.min(1, (windowMs - elapsedMs) / windowMs));
-    const effective = count + prevCount * overlap;
-
-    if (effective >= limit) {
+    // Only increment counters when BOTH scopes allow the request.
+    if (!keyEval.allowed) {
       return {
-        allowed: false as const,
-        remaining: 0,
-        retryAfter: computeRetryAfterSeconds(currentWindowStart, windowSeconds, now),
+        blockedBy: "api_key" as const,
+        keyRemaining: 0,
+        teamRemaining: teamEval ? Math.max(0, teamEval.remainingAfterIncrement + 1) : null,
+        retryAfter: keyEval.retryAfter,
+      };
+    }
+    if (teamEval && !teamEval.allowed) {
+      return {
+        blockedBy: "team" as const,
+        keyRemaining: Math.max(0, keyEval.remainingAfterIncrement + 1),
+        teamRemaining: 0,
+        retryAfter: teamEval.retryAfter,
       };
     }
 
-    count += 1;
-    if (scope === "api_key") {
-      await tx
-        .update(apiKeyRateLimits)
-        .set({ windowStart: currentWindowStart, count, prevCount, updatedAt: now })
-        .where(eq(apiKeyRateLimits.apiKeyId, id));
-    } else {
+    await tx
+      .update(apiKeyRateLimits)
+      .set({
+        windowStart: keyEval.currentWindowStart,
+        count: keyEval.nextCount,
+        prevCount: keyEval.prevCount,
+        updatedAt: now,
+      })
+      .where(eq(apiKeyRateLimits.apiKeyId, apiKeyId));
+
+    if (teamId && teamEval) {
       await tx
         .update(teamRateLimits)
-        .set({ windowStart: currentWindowStart, count, prevCount, updatedAt: now })
-        .where(eq(teamRateLimits.teamId, id));
+        .set({
+          windowStart: teamEval.currentWindowStart,
+          count: teamEval.nextCount,
+          prevCount: teamEval.prevCount,
+          updatedAt: now,
+        })
+        .where(eq(teamRateLimits.teamId, teamId));
     }
 
-    const remaining = Math.max(0, Math.floor(limit - (count + prevCount * overlap)));
     return {
-      allowed: true as const,
-      remaining,
-      retryAfter: computeRetryAfterSeconds(currentWindowStart, windowSeconds, now),
+      blockedBy: null,
+      keyRemaining: keyEval.remainingAfterIncrement,
+      teamRemaining: teamEval ? teamEval.remainingAfterIncrement : null,
+      retryAfter: keyEval.retryAfter,
     };
   });
 }
@@ -149,53 +196,44 @@ export function createRateLimitMiddleware(
       return;
     }
 
-    const now = new Date();
-    const keyResult = await checkSlidingWindow(
+    const team = c.get("team");
+    const result = await checkBothSlidingWindows(
       db,
-      "api_key",
       apiKey.id,
+      team?.id ?? null,
       config.limit,
+      config.teamLimit,
       config.windowSeconds,
-      now,
+      new Date(),
     );
 
     c.header("X-RateLimit-Limit", String(config.limit));
-    c.header("X-RateLimit-Remaining", String(keyResult.remaining));
+    c.header("X-RateLimit-Remaining", String(result.keyRemaining));
     c.header("X-RateLimit-Window", String(config.windowSeconds));
 
-    if (!keyResult.allowed) {
-      c.header("Retry-After", String(keyResult.retryAfter));
+    if (team && result.teamRemaining !== null) {
+      c.header("X-RateLimit-Team-Limit", String(config.teamLimit));
+      c.header("X-RateLimit-Team-Remaining", String(result.teamRemaining));
+    }
+
+    if (result.blockedBy === "api_key") {
+      c.header("Retry-After", String(result.retryAfter));
       return jsonError(
         c,
         429,
         "rate_limit_exceeded",
-        `Rate limit exceeded. Try again in ${keyResult.retryAfter} seconds.`,
+        `Rate limit exceeded. Try again in ${result.retryAfter} seconds.`,
       );
     }
 
-    const team = c.get("team");
-    if (team) {
-      const teamResult = await checkSlidingWindow(
-        db,
-        "team",
-        team.id,
-        config.teamLimit,
-        config.windowSeconds,
-        now,
+    if (result.blockedBy === "team") {
+      c.header("Retry-After", String(result.retryAfter));
+      return jsonError(
+        c,
+        429,
+        "rate_limit_exceeded",
+        `Workspace rate limit exceeded. Try again in ${result.retryAfter} seconds.`,
       );
-
-      c.header("X-RateLimit-Team-Limit", String(config.teamLimit));
-      c.header("X-RateLimit-Team-Remaining", String(teamResult.remaining));
-
-      if (!teamResult.allowed) {
-        c.header("Retry-After", String(teamResult.retryAfter));
-        return jsonError(
-          c,
-          429,
-          "rate_limit_exceeded",
-          `Workspace rate limit exceeded. Try again in ${teamResult.retryAfter} seconds.`,
-        );
-      }
     }
 
     await next();

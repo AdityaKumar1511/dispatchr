@@ -155,15 +155,18 @@ export async function handleSendEmailJob(
     if (domain.trackClicks) {
       const rewritten = rewriteTrackedLinks(html, baseUrl);
       html = rewritten.html;
-      if (rewritten.links.length > 0) {
-        await db.insert(trackedLinks).values(
-          rewritten.links.map((link) => ({
-            id: link.id,
-            emailId: email.id,
-            url: link.url,
-          })),
-        );
-      }
+      await db.transaction(async (tx) => {
+        await tx.delete(trackedLinks).where(eq(trackedLinks.emailId, email.id));
+        if (rewritten.links.length > 0) {
+          await tx.insert(trackedLinks).values(
+            rewritten.links.map((link) => ({
+              id: link.id,
+              emailId: email.id,
+              url: link.url,
+            })),
+          );
+        }
+      });
     }
     if (domain.trackOpens) {
       html = injectOpenPixel(html, baseUrl, email.id);

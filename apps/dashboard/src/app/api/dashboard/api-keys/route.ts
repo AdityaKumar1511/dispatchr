@@ -1,4 +1,4 @@
-import { and, apiKeys, desc, domains, eq } from "@dispatchr/db";
+import { and, apiKeys, desc, domains, eq, ne } from "@dispatchr/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { canManageWorkspace, isValidUuid } from "@/lib/guards";
@@ -24,7 +24,7 @@ export async function GET() {
         createdAt: apiKeys.createdAt,
       })
       .from(apiKeys)
-      .where(eq(apiKeys.teamId, ctx.team.id))
+      .where(and(eq(apiKeys.teamId, ctx.team.id), ne(apiKeys.name, "__dashboard_probe__")))
       .orderBy(desc(apiKeys.createdAt)),
     db
       .select({ id: domains.id, name: domains.name })

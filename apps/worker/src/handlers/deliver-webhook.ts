@@ -1,6 +1,8 @@
 import {
+  and,
   type Database,
   eq,
+  inArray,
   webhookDeliveries,
   webhookEndpoints,
 } from "@dispatchr/db";
@@ -48,6 +50,39 @@ export async function handleDeliverWebhookJob(
   if (row.delivery.status === "delivered" || row.delivery.status === "failed") {
     console.log(
       `[worker] Webhook delivery ${deliveryId} already "${row.delivery.status}"; skipping job ${job.id}.`,
+    );
+    return;
+  }
+
+  if (!row.endpoint.active) {
+    await db
+      .update(webhookDeliveries)
+      .set({
+        status: "failed",
+        lastError: "Webhook endpoint is disabled.",
+        nextRetryAt: null,
+      })
+      .where(eq(webhookDeliveries.id, deliveryId));
+    console.log(
+      `[worker] Webhook endpoint ${row.endpoint.id} is disabled; canceling delivery ${deliveryId}.`,
+    );
+    return;
+  }
+
+  const claimed = await db
+    .update(webhookDeliveries)
+    .set({ status: "delivering" })
+    .where(
+      and(
+        eq(webhookDeliveries.id, deliveryId),
+        inArray(webhookDeliveries.status, ["pending", "retrying"]),
+      ),
+    )
+    .returning({ id: webhookDeliveries.id });
+
+  if (claimed.length === 0) {
+    console.log(
+      `[worker] Webhook delivery ${deliveryId} already claimed by another worker; skipping job ${job.id}.`,
     );
     return;
   }

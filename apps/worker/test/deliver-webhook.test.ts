@@ -39,16 +39,19 @@ function createMockDb(state: DeliveryState): Database {
     },
     update: () => {
       let updates: Record<string, unknown> = {};
+      const apply = () => {
+        Object.assign(state.delivery, updates);
+        return [state.delivery];
+      };
       const builder: Record<string, unknown> = {
         set: (value: Record<string, unknown>) => {
           updates = value;
           return builder;
         },
         where: () => builder,
-        then: (resolve: (value: unknown) => unknown) => {
-          Object.assign(state.delivery, updates);
-          return Promise.resolve([state.delivery]).then(resolve);
-        },
+        returning: () => Promise.resolve(apply()),
+        then: (resolve: (value: unknown) => unknown) =>
+          Promise.resolve(apply()).then(resolve),
       };
       return builder;
     },
@@ -179,5 +182,34 @@ describe("worker webhook delivery", () => {
       { deliveryId, attempt: 2 },
       { startAfter: 30, retryLimit: 0 },
     );
+  });
+
+  it("stops delivery and marks failed when endpoint is disabled", async () => {
+    state.endpoint.active = false;
+
+    await handleDeliverWebhookJob(createMockDb(state), boss, job());
+
+    expect(postWebhookMock).not.toHaveBeenCalled();
+    expect(bossSendMock).not.toHaveBeenCalled();
+    expect(state.delivery.status).toBe("failed");
+    expect(String(state.delivery.lastError)).toContain("disabled");
+  });
+
+  it("skips delivery when already claimed by another worker", async () => {
+    const db = createMockDb(state);
+    (db as unknown as Record<string, unknown>).update = () => {
+      const builder: Record<string, unknown> = {
+        set: () => builder,
+        where: () => builder,
+        returning: () => Promise.resolve([]),
+        then: (resolve: (v: unknown) => unknown) => Promise.resolve([]).then(resolve),
+      };
+      return builder;
+    };
+
+    await handleDeliverWebhookJob(db, boss, job());
+
+    expect(postWebhookMock).not.toHaveBeenCalled();
+    expect(bossSendMock).not.toHaveBeenCalled();
   });
 });

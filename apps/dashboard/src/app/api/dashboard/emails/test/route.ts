@@ -1,4 +1,4 @@
-import { and, apiKeys, domains, eq } from "@dispatchr/db";
+import { and, apiKeys, domains, eq, lt } from "@dispatchr/db";
 import { NextResponse, type NextRequest } from "next/server";
 import { getDb } from "@/lib/db";
 import { generateApiKey } from "@/lib/keys";
@@ -74,6 +74,18 @@ export async function POST(request: NextRequest) {
     </div>
   </body>
 </html>`;
+
+  // Reap any orphaned ephemeral probe keys from interrupted requests.
+  const staleProbeCutoff = new Date(Date.now() - 5 * 60 * 1000);
+  await db
+    .delete(apiKeys)
+    .where(
+      and(
+        eq(apiKeys.teamId, ctx.team.id),
+        eq(apiKeys.name, "__dashboard_probe__"),
+        lt(apiKeys.createdAt, staleProbeCutoff),
+      ),
+    );
 
   const { plaintext, keyHash, prefix } = generateApiKey();
   const [ephemeralKey] = await db

@@ -46,6 +46,8 @@ interface State {
   idempotency_keys: any[];
   tracked_links: any[];
   api_key_rate_limits: any[];
+  webhook_endpoints?: any[];
+  webhook_deliveries?: any[];
 }
 
 function extractFilters(whereClause: unknown): Record<string, Filter> {
@@ -217,6 +219,8 @@ describe("product features", () => {
       idempotency_keys: [],
       tracked_links: [],
       api_key_rate_limits: [],
+      webhook_endpoints: [],
+      webhook_deliveries: [],
     };
     bossSend = vi.fn(async () => "job-1");
     provider = { name: "smtp", send: vi.fn(), createDomain: vi.fn(async () => []), getDomainStatus: vi.fn(async () => "verified") };
@@ -230,9 +234,7 @@ describe("product features", () => {
     expect(res.headers.get("content-type")).toContain("image/gif");
     const body = Buffer.from(await res.arrayBuffer());
     expect(body.length).toBeGreaterThan(0);
-    // event is recorded best-effort; in this mock harness we at least verify the pixel response.
-    // A more specific event assertion is covered by the real route behavior.
-    expect(state.email_events.length).toBeGreaterThanOrEqual(0);
+    expect(state.email_events.filter((e: any) => e.type === "opened")).toHaveLength(1);
   });
 
   it("logs click and redirects for tracked http(s) link", async () => {
@@ -311,6 +313,27 @@ describe("product features", () => {
     expect(computeIdempotencyExpiresAt(null, now).getTime()).toBe(now.getTime() + IDEMPOTENCY_TTL_MS);
     const past = new Date("2026-12-20T10:00:00.000Z");
     expect(computeIdempotencyExpiresAt(past, now).getTime()).toBe(now.getTime() + IDEMPOTENCY_TTL_MS);
+  });
+
+  it("deduplicates repeated open pixel hits within 60 seconds", async () => {
+    state.emails.push({ id: "44444444-4444-4444-8444-444444444444", teamId, domainId, from: "A <a@example.com>", to: ["b@example.com"], status: "sent", subject: "s", createdAt: new Date() });
+    const app = createApp(createMockDb(state), { send: bossSend } as unknown as PgBoss, provider);
+    const r1 = await app.request("/t/o/44444444-4444-4444-8444-444444444444.gif");
+    const r2 = await app.request("/t/o/44444444-4444-4444-8444-444444444444");
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+    const opens = state.email_events.filter((e: any) => e.type === "opened");
+    expect(opens).toHaveLength(1);
+  });
+
+  it("returns permission, domain_id, and created_at from GET /api-keys", async () => {
+    const app = createApp(createMockDb(state), { send: bossSend } as unknown as PgBoss, provider);
+    const res = await app.request("/api-keys", { headers: { Authorization: `Bearer ${rawApiKey}` } });
+    expect(res.status).toBe(200);
+    const body = await res.json() as any;
+    expect(body.data[0].permission).toBe("full");
+    expect(body.data[0].domain_id).toBeNull();
+    expect(typeof body.data[0].created_at).toBe("string");
   });
 });
 

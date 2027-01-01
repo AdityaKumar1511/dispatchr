@@ -13,6 +13,7 @@ const EVENT_OPTIONS = [
   "email.failed",
   "email.suppressed",
   "email.uncertain",
+  "email.canceled",
 ] as const;
 
 type EventOption = (typeof EVENT_OPTIONS)[number];

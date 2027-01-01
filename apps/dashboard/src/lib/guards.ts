@@ -13,9 +13,9 @@ export function canManageWorkspace(role: string): boolean {
   return role === "owner" || role === "admin";
 }
 
-export async function assertSafeSmtpHost(host: string): Promise<void> {
+export async function assertSafeSmtpHost(host: string): Promise<string | undefined> {
   if (process.env.ALLOW_PRIVATE_SMTP === "true") {
-    return;
+    return undefined;
   }
 
   const normalized = host.trim().toLowerCase().replace(/^\[|\]$/g, "");
@@ -29,7 +29,7 @@ export async function assertSafeSmtpHost(host: string): Promise<void> {
         `SMTP host resolves to a blocked private/internal IP (${normalized}).`,
       );
     }
-    return;
+    return normalized;
   }
 
   let addresses: Array<{ address: string }>;
@@ -49,4 +49,6 @@ export async function assertSafeSmtpHost(host: string): Promise<void> {
       `SMTP host resolves to a blocked private/internal IP (${blocked.address}).`,
     );
   }
+
+  return addresses[0]!.address;
 }

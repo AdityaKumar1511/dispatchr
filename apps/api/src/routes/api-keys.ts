@@ -126,7 +126,10 @@ export function createApiKeysRouter(db: Database) {
         id: apiKeys.id,
         name: apiKeys.name,
         prefix: apiKeys.prefix,
+        permission: apiKeys.permission,
+        domainId: apiKeys.domainId,
         lastUsedAt: apiKeys.lastUsedAt,
+        createdAt: apiKeys.createdAt,
       })
       .from(apiKeys)
       .where(eq(apiKeys.teamId, team.id))
@@ -138,7 +141,10 @@ export function createApiKeysRouter(db: Database) {
         id: row.id,
         prefix: row.prefix,
         name: row.name,
+        permission: row.permission,
+        domain_id: row.domainId,
         last_used_at: row.lastUsedAt ? row.lastUsedAt.toISOString() : null,
+        created_at: row.createdAt.toISOString(),
       })),
     });
   });

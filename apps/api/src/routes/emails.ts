@@ -14,6 +14,7 @@ import {
   sql,
 } from "@dispatchr/db";
 import { buildMessageId } from "@dispatchr/providers";
+import { enqueueWebhookDeliveries } from "@dispatchr/webhooks";
 import { Hono } from "hono";
 import type PgBoss from "pg-boss";
 import { z } from "zod";
@@ -236,6 +237,7 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
     }));
 
     let createdEmailId: string;
+    let enqueuedInTransaction = false;
     try {
       createdEmailId = await db.transaction(async (tx) => {
         let claimedIdempotencyId: string | null = null;
@@ -341,6 +343,35 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
             );
         }
 
+        // Transactional outbox: when backed by node-postgres, enqueue pg-boss job
+        // inside the exact same transaction so email, idempotency key, and job commit atomically.
+        const rawClient = (
+          tx as unknown as {
+            $client?: {
+              query?: (text: string, values: unknown[]) => Promise<{ rows: unknown[] }>;
+            };
+          }
+        ).$client;
+        if (rawClient && typeof rawClient.query === "function") {
+          const bossTxDb: PgBoss.Db = {
+            executeSql: (text, values) => rawClient.query!(text, values),
+          };
+          if (scheduledAt && scheduledAt.getTime() > Date.now()) {
+            await boss.send(
+              SEND_EMAIL_QUEUE,
+              { emailId: inserted.id },
+              { startAfter: scheduledAt, retryLimit: 0, db: bossTxDb },
+            );
+          } else {
+            await boss.send(
+              SEND_EMAIL_QUEUE,
+              { emailId: inserted.id },
+              { retryLimit: 0, db: bossTxDb },
+            );
+          }
+          enqueuedInTransaction = true;
+        }
+
         return inserted.id;
       });
     } catch (err) {
@@ -350,42 +381,44 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
       throw err;
     }
 
-    try {
-      if (scheduledAt && scheduledAt.getTime() > Date.now()) {
-        await boss.send(
-          SEND_EMAIL_QUEUE,
-          { emailId: createdEmailId },
-          { startAfter: scheduledAt, retryLimit: 0 },
-        );
-      } else {
-        await boss.send(SEND_EMAIL_QUEUE, { emailId: createdEmailId }, { retryLimit: 0 });
-      }
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : String(err);
-      await db.transaction(async (tx) => {
-        await tx
-          .update(emails)
-          .set({ status: "failed", lastError: `Failed to enqueue: ${errorMessage}` })
-          .where(eq(emails.id, createdEmailId));
-        await tx.insert(emailEvents).values({
-          emailId: createdEmailId,
-          type: "failed",
-          recipient: input.to[0] ?? null,
-          payload: { stage: "enqueue", error: errorMessage },
-        });
-        if (idempotencyKey && requestHash) {
-          await tx
-            .delete(idempotencyKeys)
-            .where(and(eq(idempotencyKeys.teamId, team.id), eq(idempotencyKeys.key, idempotencyKey)));
+    if (!enqueuedInTransaction) {
+      try {
+        if (scheduledAt && scheduledAt.getTime() > Date.now()) {
+          await boss.send(
+            SEND_EMAIL_QUEUE,
+            { emailId: createdEmailId },
+            { startAfter: scheduledAt, retryLimit: 0 },
+          );
+        } else {
+          await boss.send(SEND_EMAIL_QUEUE, { emailId: createdEmailId }, { retryLimit: 0 });
         }
-      });
+      } catch (err) {
+        const errorMessage = err instanceof Error ? err.message : String(err);
+        await db.transaction(async (tx) => {
+          await tx
+            .update(emails)
+            .set({ status: "failed", lastError: `Failed to enqueue: ${errorMessage}` })
+            .where(eq(emails.id, createdEmailId));
+          await tx.insert(emailEvents).values({
+            emailId: createdEmailId,
+            type: "failed",
+            recipient: input.to[0] ?? null,
+            payload: { stage: "enqueue", error: errorMessage },
+          });
+          if (idempotencyKey && requestHash) {
+            await tx
+              .delete(idempotencyKeys)
+              .where(and(eq(idempotencyKeys.teamId, team.id), eq(idempotencyKeys.key, idempotencyKey)));
+          }
+        });
 
-      return jsonError(
-        c,
-        500,
-        "application_error",
-        "Email was saved but could not be queued for delivery. Retry the request.",
-      );
+        return jsonError(
+          c,
+          500,
+          "application_error",
+          "Email was saved but could not be queued for delivery. Retry the request.",
+        );
+      }
     }
 
     return c.json({ id: createdEmailId }, 200);
@@ -503,6 +536,7 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
     }
 
     let canceledRow: typeof emails.$inferSelect | undefined;
+    let canceledEvent: typeof emailEvents.$inferSelect | undefined;
     await db.transaction(async (tx) => {
       const [updated] = await tx
         .update(emails)
@@ -518,12 +552,16 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
 
       if (!updated) return;
       canceledRow = updated;
-      await tx.insert(emailEvents).values({
-        emailId: email.id,
-        type: "canceled",
-        recipient: email.to[0] ?? null,
-        payload: { canceled_at: new Date().toISOString() },
-      });
+      const [event] = await tx
+        .insert(emailEvents)
+        .values({
+          emailId: email.id,
+          type: "canceled",
+          recipient: email.to[0] ?? null,
+          payload: { canceled_at: new Date().toISOString() },
+        })
+        .returning();
+      canceledEvent = event;
     });
 
     if (!canceledRow) {
@@ -533,6 +571,10 @@ export function createEmailsRouter(db: Database, boss: PgBoss) {
         "email_not_cancelable",
         "Only scheduled emails that are still queued can be canceled.",
       );
+    }
+
+    if (canceledEvent) {
+      await enqueueWebhookDeliveries(db, boss, team.id, canceledRow, canceledEvent);
     }
 
     return c.json(formatEmailSummary(canceledRow, "canceled"));

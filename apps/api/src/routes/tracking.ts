@@ -1,9 +1,10 @@
-import { and, emailEvents, emails, eq, trackedLinks } from "@dispatchr/db";
+import { and, emailEvents, emails, eq, gt, trackedLinks } from "@dispatchr/db";
 import type { Database } from "@dispatchr/db";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const OPEN_DEDUP_WINDOW_MS = 60 * 1000;
 
 // 1x1 transparent GIF
 const TRANSPARENT_GIF = Buffer.from(
@@ -26,75 +27,60 @@ function isHttpUrl(value: string): boolean {
   }
 }
 
+async function handleOpenPixel(c: Context, db: Database): Promise<Response> {
+  const rawId = (c.req.param("id") ?? "").replace(/\.gif$/i, "");
+  if (UUID_REGEX.test(rawId)) {
+    const [email] = await db
+      .select({ id: emails.id })
+      .from(emails)
+      .where(eq(emails.id, rawId))
+      .limit(1);
+
+    if (email) {
+      const cutoff = new Date(Date.now() - OPEN_DEDUP_WINDOW_MS);
+      const [recentOpen] = await db
+        .select({ id: emailEvents.id })
+        .from(emailEvents)
+        .where(
+          and(
+            eq(emailEvents.emailId, email.id),
+            eq(emailEvents.type, "opened"),
+            gt(emailEvents.createdAt, cutoff),
+          ),
+        )
+        .limit(1);
+
+      if (!recentOpen) {
+        await db.insert(emailEvents).values({
+          emailId: email.id,
+          type: "opened",
+          recipient: null,
+          payload: {
+            approximate: true,
+            user_agent: c.req.header("user-agent") ?? null,
+            ip: getClientIp(c.req.raw.headers),
+          },
+        });
+      }
+    }
+  }
+
+  return new Response(TRANSPARENT_GIF, {
+    status: 200,
+    headers: {
+      "content-type": "image/gif",
+      "content-length": String(TRANSPARENT_GIF.length),
+      "cache-control": "no-store, no-cache, must-revalidate, private, max-age=0",
+      "pragma": "no-cache",
+    },
+  });
+}
+
 export function createTrackingRouter(db: Database) {
   const app = new Hono();
 
-  app.get("/o/:id.gif", async (c) => {
-    const rawId = (c.req.param("id") ?? "").replace(/\.gif$/i, "");
-    if (UUID_REGEX.test(rawId)) {
-      const [email] = await db
-        .select({ id: emails.id })
-        .from(emails)
-        .where(eq(emails.id, rawId))
-        .limit(1);
-
-      if (email) {
-        await db.insert(emailEvents).values({
-          emailId: email.id,
-          type: "opened",
-          recipient: null,
-          payload: {
-            approximate: true,
-            user_agent: c.req.header("user-agent") ?? null,
-            ip: getClientIp(c.req.raw.headers),
-          },
-        });
-      }
-    }
-
-    return new Response(TRANSPARENT_GIF, {
-      status: 200,
-      headers: {
-        "content-type": "image/gif",
-        "content-length": String(TRANSPARENT_GIF.length),
-        "cache-control": "no-store, no-cache, must-revalidate, private, max-age=0",
-        "pragma": "no-cache",
-      },
-    });
-  });
-
-  // tolerate /t/o/:id (without .gif)
-  app.get("/o/:id", async (c) => {
-    const rawId = c.req.param("id") ?? "";
-    if (UUID_REGEX.test(rawId)) {
-      const [email] = await db
-        .select({ id: emails.id })
-        .from(emails)
-        .where(eq(emails.id, rawId))
-        .limit(1);
-      if (email) {
-        await db.insert(emailEvents).values({
-          emailId: email.id,
-          type: "opened",
-          recipient: null,
-          payload: {
-            approximate: true,
-            user_agent: c.req.header("user-agent") ?? null,
-            ip: getClientIp(c.req.raw.headers),
-          },
-        });
-      }
-    }
-    return new Response(TRANSPARENT_GIF, {
-      status: 200,
-      headers: {
-        "content-type": "image/gif",
-        "content-length": String(TRANSPARENT_GIF.length),
-        "cache-control": "no-store, no-cache, must-revalidate, private, max-age=0",
-        "pragma": "no-cache",
-      },
-    });
-  });
+  // Matches both /t/o/:id.gif and /t/o/:id (handleOpenPixel strips trailing .gif).
+  app.get("/o/:id", (c) => handleOpenPixel(c, db));
 
   app.get("/c/:id", async (c) => {
     const id = c.req.param("id");

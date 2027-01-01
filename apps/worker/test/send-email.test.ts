@@ -15,6 +15,7 @@ import {
   SEND_EMAIL_QUEUE,
   type SendEmailJobData,
 } from "../src/handlers/send-email.js";
+import { rewriteTrackedLinks } from "../src/lib/tracking.js";
 
 interface WorkerTestState {
   email: Record<string, unknown> | null;
@@ -113,6 +114,17 @@ function createWorkerMockDb(state: WorkerTestState): Database {
           Promise.resolve(execute()).then(resolve),
       };
       return builder;
+    },
+    delete: (table: unknown) => {
+      const tableName = getTableName(table as never);
+      return {
+        where: () => {
+          if (tableName === "tracked_links") {
+            state.tracked_links = [];
+          }
+          return Promise.resolve([]);
+        },
+      };
     },
   };
 
@@ -391,5 +403,27 @@ describe("isAmbiguousSmtpError", () => {
     expect(isAmbiguousSmtpError({ code: "EENVELOPE", responseCode: 550 }, true)).toBe(false);
     expect(isAmbiguousSmtpError({ code: "EMESSAGE", responseCode: 451 }, true)).toBe(false);
     expect(isAmbiguousSmtpError({ code: "EAUTH", responseCode: 535 }, true)).toBe(false);
+  });
+});
+
+describe("rewriteTrackedLinks", () => {
+  it("decodes HTML entities and ignores comments, script, pre, and code blocks", () => {
+    const html = [
+      '<html><body>',
+      '<a href="https://example.com/search?a=1&amp;b=2">Search</a>',
+      '<!-- <a href="https://comment.example.com">Hidden</a> -->',
+      '<script>const x = \'<a href="https://script.example.com">JS</a>\';</script>',
+      '<code><a href="https://code.example.com">Code</a></code>',
+      '<pre><a href="https://pre.example.com">Pre</a></pre>',
+      '</body></html>',
+    ].join("");
+
+    const result = rewriteTrackedLinks(html, "https://api.dispatchr.test");
+    expect(result.links).toHaveLength(1);
+    expect(result.links[0]?.url).toBe("https://example.com/search?a=1&b=2");
+    expect(result.html).toContain("https://comment.example.com");
+    expect(result.html).toContain("https://script.example.com");
+    expect(result.html).toContain("https://code.example.com");
+    expect(result.html).toContain("https://pre.example.com");
   });
 });
